@@ -5,15 +5,16 @@ import { AnimationService } from '../animation/animation.service';
 import { StatusService } from './status.service';
 
 @Component({
-  selector: 'xmas-leds-status',
-  templateUrl: './status.component.html',
-  styleUrls: ['./status.component.scss'],
+    selector: 'xmas-leds-status',
+    templateUrl: './status.component.html',
+    styleUrls: ['./status.component.scss'],
+    standalone: false
 })
 export class StatusComponent implements OnInit {
   public ledStatus: LedsStatus | undefined;
   public freeBytes = '';
 
-  progress: number = 0;
+  progress = 0;
 
   constructor(private ledsService: LedsService, private animationService: AnimationService, private statusService: StatusService) {}
 

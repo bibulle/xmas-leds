@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
-import { HttpClientModule } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -27,31 +27,24 @@ import { TreeModule } from './tree/tree.module';
 import { VisuModule } from './visu/visu.module';
 
 
-@NgModule({
-  declarations: [AppComponent, StatusComponent, NotificationComponent, HeaderComponent],
-  imports: [
-    BrowserModule,
-    BrowserAnimationsModule,
-    MatToolbarModule,
-    MatMenuModule,
-    MatSidenavModule,
-    MatListModule,
-    MatCardModule,
-    MatIconModule,
-    MatButtonModule,
-    MatProgressBarModule,
-    MatSlideToggleModule,
-    MatExpansionModule,
-    MatSliderModule,
-    HttpClientModule,
-    RouterModule.forRoot(appRoutes, { initialNavigation: 'enabledBlocking' }),
-    NotFoundModule,
-    AnalyseModule,
-    TreeModule,
-    VisuModule,
-    ProgModule
-  ],
-  providers: [],
-  bootstrap: [AppComponent],
-})
+@NgModule({ declarations: [AppComponent, StatusComponent, NotificationComponent, HeaderComponent],
+    bootstrap: [AppComponent], imports: [BrowserModule,
+        BrowserAnimationsModule,
+        MatToolbarModule,
+        MatMenuModule,
+        MatSidenavModule,
+        MatListModule,
+        MatCardModule,
+        MatIconModule,
+        MatButtonModule,
+        MatProgressBarModule,
+        MatSlideToggleModule,
+        MatExpansionModule,
+        MatSliderModule,
+        RouterModule.forRoot(appRoutes, { initialNavigation: 'enabledBlocking' }),
+        NotFoundModule,
+        AnalyseModule,
+        TreeModule,
+        VisuModule,
+        ProgModule], providers: [provideHttpClient(withInterceptorsFromDi())] })
 export class AppModule {}

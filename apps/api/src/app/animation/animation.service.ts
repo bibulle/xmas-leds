@@ -19,7 +19,7 @@ export class AnimationService {
   }
 
   // method to get filename in the backend from an anim name
-  getFileName(name: string, id: number = undefined, type: string = 'csv'): string {
+  getFileName(name: string, id: number = undefined, type = 'csv'): string {
     if (!id) {
       return `data/animations/${name}.${type}`;
     } else {

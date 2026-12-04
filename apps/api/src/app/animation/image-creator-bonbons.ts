@@ -5,7 +5,7 @@ import { ImageCreatorAbstract } from './image-creator-abstract';
 export class ImageCreatorBonbons extends ImageCreatorAbstract {
   readonly logger = new Logger(ImageCreatorBonbons.name);
 
-  name: string = 'Bonbons';
+  name = 'Bonbons';
   width = 15;
   height = 15;
   defaultColors: ImageAnimationColor[] = [

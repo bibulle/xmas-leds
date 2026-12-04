@@ -5,7 +5,7 @@ import { Logger } from '@nestjs/common';
 export class ImageCreatorRainbow extends ImageCreatorAbstract {
   readonly logger = new Logger(ImageCreatorRainbow.name);
 
-  name: string = 'Arc-en-Ciel';
+  name = 'Arc-en-Ciel';
     width = 15;
     height = 15;
   // L'arc-en-ciel n'a pas de couleurs personnalisables (généré mathématiquement)

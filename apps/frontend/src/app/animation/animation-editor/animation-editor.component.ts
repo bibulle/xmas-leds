@@ -1,9 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { Color, stringInputToObject } from '@angular-material-components/color-picker';
+ 
 import { Component, ElementRef, Input, OnInit, ViewChild } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatSelectChange } from '@angular/material/select';
-import { ImageAnimation, Led, LedAnimOption, LedAnimOptionColor, LedAnimOptionType, LedAnimation, Point } from '@xmas-leds/api-interfaces';
+import { Color, ImageAnimation, Led, LedAnimOption, LedAnimOptionColor, LedAnimOptionType, LedAnimation, Point } from '@xmas-leds/api-interfaces';
 import { catchError, of } from 'rxjs';
 import { LedsService } from '../../leds/leds.service';
 import { NotificationService } from '../../notification/notification.service';
@@ -14,9 +13,10 @@ import { FileUploadService } from '../file-upload/file-upload.service';
 import { LedAnimationImage } from '../led-animation-image';
 
 @Component({
-  selector: 'xmas-leds-animation-editor',
-  templateUrl: './animation-editor.component.html',
-  styleUrls: ['./animation-editor.component.scss'],
+    selector: 'xmas-leds-animation-editor',
+    templateUrl: './animation-editor.component.html',
+    styleUrls: ['./animation-editor.component.scss'],
+    standalone: false
 })
 export class AnimationEditorComponent implements OnInit {
   private leds: Led[] = [];
@@ -27,7 +27,17 @@ export class AnimationEditorComponent implements OnInit {
   @ViewChild('inputfile') input?: ElementRef;
   @ViewChild('optionDiv') optionDiv?: ElementRef;
 
-  colorCtrs: { [id: string]: FormControl } = {};
+  colorCtrs: { [id: string]: FormControl<string> } = {};
+
+  // Color option values are stored as 'rgb(r, g, b)' (or '#rrggbb'),
+  // the native <input type="color"> works with '#rrggbb'
+  static toHex(s: string): string {
+    const c = Color.fromString(s);
+    return '#' + [c.r, c.g, c.b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+  static fromHex(hex: string): string {
+    return Color.toString(Color.fromString(hex));
+  }
 
   optionHide = true;
   options: LedAnimOption[] = [];
@@ -76,8 +86,7 @@ export class AnimationEditorComponent implements OnInit {
         })
         .forEach((o) => {
           if (o.valueS) {
-            const obj = stringInputToObject(o.valueS) as Color;
-            this.colorCtrs[o.name] = new FormControl(new Color(obj.r, obj.g, obj.b, obj.a), []);
+            this.colorCtrs[o.name] = new FormControl<string>(AnimationEditorComponent.toHex(o.valueS), { nonNullable: true });
           }
         });
 
@@ -148,8 +157,7 @@ export class AnimationEditorComponent implements OnInit {
     if (this.selectedAnim instanceof LedAnimationImage) {
       this.selectedAnim.imageColorOptions.forEach((o) => {
         if (o.valueS) {
-          const obj = stringInputToObject(o.valueS) as Color;
-          this.colorCtrs[o.name] = new FormControl(new Color(obj.r, obj.g, obj.b, obj.a), []);
+          this.colorCtrs[o.name] = new FormControl<string>(AnimationEditorComponent.toHex(o.valueS), { nonNullable: true });
         }
       });
     }
@@ -171,15 +179,16 @@ export class AnimationEditorComponent implements OnInit {
     this.selectedAnim.options
       .filter((o) => o.type === LedAnimOptionType.COLOR)
       .forEach((o) => {
-        // console.log((this.colorCtrs[o.name].value as Color).toRgbString());
-        o.valueS = (this.colorCtrs[o.name].value as Color).toRgbString();
+        if (this.colorCtrs[o.name]) {
+          o.valueS = AnimationEditorComponent.fromHex(this.colorCtrs[o.name].value);
+        }
       });
 
     // get Colors from image color options (for LedAnimationImage)
     if (this.selectedAnim instanceof LedAnimationImage) {
       this.selectedAnim.imageColorOptions.forEach((o) => {
         if (this.colorCtrs[o.name]) {
-          o.valueS = (this.colorCtrs[o.name].value as Color).toRgbString();
+          o.valueS = AnimationEditorComponent.fromHex(this.colorCtrs[o.name].value);
         }
       });
     }

@@ -19,6 +19,9 @@
     "paths": {
       "@xmas-leds/api-interfaces": ["libs/api-interfaces/src/index.ts"]
     },
+    "strict": false,
+    "noUncheckedSideEffectImports": false,
+    "esModuleInterop": false
   },
   "exclude": ["node_modules", "tmp"]
 }

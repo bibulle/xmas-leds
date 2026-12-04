@@ -3,9 +3,10 @@ import { NavigationEnd, Router } from '@angular/router';
 import { APP_VERSION } from '../version';
 
 @Component({
-  selector: 'xmas-leds-header',
-  templateUrl: './header.component.html',
-  styleUrl: './header.component.scss',
+    selector: 'xmas-leds-header',
+    templateUrl: './header.component.html',
+    styleUrl: './header.component.scss',
+    standalone: false
 })
 export class HeaderComponent implements OnInit {
 

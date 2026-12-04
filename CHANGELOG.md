@@ -6,10 +6,12 @@ All notable changes to this project will be documented in this file. See [standa
 
 ### Unreleased
 
-- Revert the dependency upgrade (Angular 21 / Nx 23 / NestJS 11): only the versions in package.json had been changed, `npm ci` and the build were broken. Back to Angular 17 / Nx 17 / NestJS 10; the major upgrade will be redone with `nx migrate`.
-- Node 22 for CI and Docker image, lint step added to CI.
-
-
+- Upgrade Angular 17 → 21 and Nx 17 → 23, step by step with `nx migrate` (Angular migrations: `standalone: false`, `provideHttpClient`, control flow `@if`/`@for`, Material M2 theme functions).
+- ESLint 9 with flat config (`eslint.config.mjs`), typescript-eslint 8, angular-eslint 21.
+- Replace the unmaintained `@angular-material-components/color-picker` with the native `<input type="color">` in the animation editor.
+- Frontend dev proxy: `/api` (the `/api/*` pattern only matched one path level with webpack-dev-server 5).
+- Remove unused Cypress; add `jest-preset-angular` (frontend test target was broken).
+- Node 22 for CI and Docker image, lint step in CI, Docker publish only on push to main.
 
 ### Features
 

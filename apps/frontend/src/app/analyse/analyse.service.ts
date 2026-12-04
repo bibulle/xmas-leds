@@ -148,41 +148,29 @@ export class AnalyseService {
    * @returns
    */
   async manageNextLed(angle: number, led: number): Promise<MyRoi | undefined> {
-    return new Promise((resolve, reject) => {
-      this.avancementTrigger.next(new Advancement(Status.GETTING_LED, angle, led));
+    this.avancementTrigger.next(new Advancement(Status.GETTING_LED, angle, led));
 
-      // switch off all leds
-      this.ledsService
-        .switchAllOff()
-        .then(() => {
-          // switch on one led
-          this.ledsService.switchOnALed(led).then(() => {
-            // capture image
-            this.captureService.captureImage(angle, led).then((url) => {
-              // calculate roi and position
-              this.handleImage(angle, led, url)
-                .then((roi) => {
-                  if (this.configService.isWaitBetweenLedsEnable()) {
-                    setTimeout(() => {
-                      resolve(roi);
-                    }, 4000);
-                  } else {
-                    resolve(roi);
-                  }
-                })
-                .catch((reason) => {
-                  // console.error(reason);
-                  reject(reason);
-                });
-            });
-          });
-        })
-        .catch((reason) => {
-          this.notificationService.launchNotif_ERROR(reason);
-          // console.error(reason);
-          reject(reason);
-        });
-    });
+    // Any failure (LEDs, capture, analysis) must reject, otherwise the analysis hangs forever
+    try {
+      // switch off all leds, then switch on one led
+      await this.ledsService.switchAllOff();
+      await this.ledsService.switchOnALed(led);
+      // capture image
+      const url = await this.captureService.captureImage(angle, led).catch((reason) => {
+        this.notificationService.launchNotif_ERROR(`${reason}`);
+        throw reason;
+      });
+      // calculate roi and position
+      const roi = await this.handleImage(angle, led, url);
+      if (this.configService.isWaitBetweenLedsEnable()) {
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+      }
+      return roi;
+    } catch (reason) {
+      // (LedsService and handleImage already notify the user)
+      console.error(`Led ${led} (${angle}°) :`, reason);
+      throw reason;
+    }
   }
 
   /**

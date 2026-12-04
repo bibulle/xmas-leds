@@ -3,9 +3,10 @@ import { ImageAnimation, LedAnimation, LedAnimOptionType, LedProgram, Point } fr
 import { AnimationService } from '../animation.service';
 
 @Component({
-  selector: 'xmas-leds-animation-display',
-  templateUrl: './animation-display.component.html',
-  styleUrl: './animation-display.component.scss',
+    selector: 'xmas-leds-animation-display',
+    templateUrl: './animation-display.component.html',
+    styleUrl: './animation-display.component.scss',
+    standalone: false
 })
 export class AnimationDisplayComponent implements OnInit {
   public program = new LedProgram();
@@ -14,7 +15,7 @@ export class AnimationDisplayComponent implements OnInit {
 
   public animRunning = "";
 
-  divisor: number = 7;
+  divisor = 7;
 
   @Input() public points: Point[] = [];
 

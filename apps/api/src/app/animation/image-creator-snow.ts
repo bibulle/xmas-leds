@@ -5,7 +5,7 @@ import { Color, ImageAnimationColor } from '@xmas-leds/api-interfaces';
 export class ImageCreatorSnow extends ImageCreatorAbstract {
   readonly logger = new Logger(ImageCreatorSnow.name);
 
-  name: string = 'Neige';
+  name = 'Neige';
   width = 15;
   height = 15;
   defaultColors: ImageAnimationColor[] = [

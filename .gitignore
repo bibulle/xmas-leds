@@ -44,3 +44,7 @@ Thumbs.db
 .angular
 .nx
 .env
+.cursor/rules/nx-rules.mdc
+.github/instructions/nx.instructions.md
+
+.claude/worktrees
