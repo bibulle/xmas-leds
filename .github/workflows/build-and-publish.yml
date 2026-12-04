@@ -10,6 +10,8 @@ on:
   pull_request:
 
 env:
+  # Publish (Docker Hub + gitops) only on push to main, never from a pull request
+  PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
   APP_NAME: xmas-leds
   DOCKER_IMAGE: xmasleds
   VERSION: 0.0.0
@@ -32,22 +34,22 @@ jobs:
     # steps to perform in job
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           path: ${{env.APP_PATH}}
 
       - name: Checkout gitops
-        uses: actions/checkout@v3
-        if: ${{ env.actions_token != '' }}
+        uses: actions/checkout@v4
+        if: ${{ env.actions_token != '' && env.PUBLISH == 'true' }}
         with:
           repository: bibulle/myKubernetesConfig
           token: ${{ env.actions_token }}
           path: ${{env.OPS_PATH}}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: ${{env.APP_PATH}}/package-lock.json
 
@@ -55,6 +57,11 @@ jobs:
         run: |
           cd ${{env.APP_PATH}}
           npm ci
+
+      - name: Lint
+        run: |
+          cd ${{env.APP_PATH}}
+          npx nx run-many --target=lint
 
       - name: Build application
         run: |
@@ -86,27 +93,27 @@ jobs:
 
       - name: Set up Docker Buildx
         id: buildx
-        uses: docker/setup-buildx-action@v2
+        uses: docker/setup-buildx-action@v3
 
       - name: Login to DockerHub
         id: login_dockerhub
-        uses: docker/login-action@v2
-        if: ${{ env.dockerhub_username != '' && env.dockerhub_password != '' }}
+        uses: docker/login-action@v3
+        if: ${{ env.dockerhub_username != '' && env.dockerhub_password != '' && env.PUBLISH == 'true' }}
         with:
           username: ${{ env.dockerhub_username }}
           password: ${{ env.dockerhub_password }}
 
       - name: Build and push
         id: docker_build
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@v6
         with:
           context: ${{env.APP_PATH}}
-          push: ${{ env.dockerhub_username != '' && env.dockerhub_password != '' }}
+          push: ${{ env.dockerhub_username != '' && env.dockerhub_password != '' && env.PUBLISH == 'true' }}
           tags: ${{env.DOCKER_TAGS}}
 
       - name: Update k8s yaml file
         id: update_yml
-        if: ${{ env.actions_token != '' }}
+        if: ${{ env.actions_token != '' && env.PUBLISH == 'true' }}
         run: |
           cd ${{env.OPS_PATH}}
           image="bibulle\/${{env.DOCKER_IMAGE}}"
@@ -116,7 +123,7 @@ jobs:
 
       - name: Commit k8s yaml file
         id: commit_yml
-        if: env.actions_token != '' && steps.update_yml.outputs.line_modified != '0'
+        if: env.actions_token != '' && env.PUBLISH == 'true' && steps.update_yml.outputs.line_modified != '0'
         run: |
           cd ${{env.OPS_PATH}}
           git config --global user.email "${GITHUB_ACTOR}"

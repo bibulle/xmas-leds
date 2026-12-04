@@ -6,9 +6,8 @@ All notable changes to this project will be documented in this file. See [standa
 
 ### Unreleased
 
-- Upgrade major dependencies: Angular → 21, Nx → 22, TypeScript → 5.9, NestJS → 11, and others.
-- Ran `npx nx migrate` and applied migrations where required.
-- Builds for `api` and `frontend` were verified locally; CI will run full test suite.
+- Revert the dependency upgrade (Angular 21 / Nx 23 / NestJS 11): only the versions in package.json had been changed, `npm ci` and the build were broken. Back to Angular 17 / Nx 17 / NestJS 10; the major upgrade will be redone with `nx migrate`.
+- Node 22 for CI and Docker image, lint step added to CI.
 
 
 

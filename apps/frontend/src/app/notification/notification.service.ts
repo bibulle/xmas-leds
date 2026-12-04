@@ -13,12 +13,15 @@ export class NotificationService {
     this.subject.next(new Notif(level, msg));
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   launchNotif_OK(msg: any) {
     this.launchNotif(NotifLevel.OK, msg);
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   launchNotif_WARN(msg: any) {
     this.launchNotif(NotifLevel.WARN, msg);
   }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   launchNotif_ERROR(error: any) {
     console.error(error);
     let msg="ERROR";

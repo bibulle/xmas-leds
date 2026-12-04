@@ -11,3 +11,8 @@ updates:
     labels:
       - "dependencies"
       - "automated-pr"
+    # Major upgrades (Angular, Nx, NestJS, ...) need code migrations (nx migrate):
+    # they are done by hand, not by Dependabot.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

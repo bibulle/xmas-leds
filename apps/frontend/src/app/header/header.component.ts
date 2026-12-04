@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { APP_VERSION } from '../version';
 
@@ -7,7 +7,7 @@ import { APP_VERSION } from '../version';
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnInit {
 
   version = APP_VERSION;
   links: { path?: string; label: string; icon: string; selected: boolean }[] = [];

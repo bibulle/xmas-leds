@@ -12,7 +12,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-admin',
+  selector: 'xmas-leds-admin',
   standalone: true,
   imports: [
     CommonModule,
@@ -155,7 +155,7 @@ export class AdminComponent {
     formData.append('type', fileType);
 
     this.http.post('/api/admin/upload-file', formData).subscribe({
-      next: (response: any) => {
+      next: (response: { message?: string }) => {
         this.snackBar.open(`✓ ${response.message}`, 'OK', {
           duration: 3000,
         });

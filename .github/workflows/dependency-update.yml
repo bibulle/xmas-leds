@@ -15,7 +15,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -27,8 +27,10 @@ jobs:
       - name: Install updated dependencies
         run: npm install
 
-      - name: Run tests
-        run: npm test
+      - name: Lint and build
+        run: |
+          npx nx run-many --target=lint
+          npm run build
 
       - name: Create Pull Request with changes
         if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}

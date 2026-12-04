@@ -1,5 +1,5 @@
 # -------------
-FROM node:18
+FROM node:22
 
 WORKDIR /usr/src
 
@@ -9,7 +9,7 @@ COPY dist dist/
 # switch to europe timezone
 RUN ln -fs /usr/share/zoneinfo/Europe/Paris /etc/localtime 
 
-RUN npm install --production --ignore-scripts
+RUN npm ci --omit=dev --ignore-scripts
 
 ENV PORT=3000
 
