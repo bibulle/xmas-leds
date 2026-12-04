@@ -1,21 +1,16 @@
-#include "ResponseUtils.h"
+#include "responseUtils.h"
 #include <LittleFS.h>
 #include "serverWeb.h"
 
 
 /**
- * Fonction générique pour envoyer une réponse
- * success: true si c'est un succès, false si c'est une erreur
+ * Fonction générique pour envoyer une réponse (version va_list)
+ * resultType: "success" ou "error"
  */
-void sendResponse(WebServer *server, int code, const char *resultType, const char *format, ...)
+static void vSendResponse(WebServer *server, int code, const char *resultType, const char *format, va_list arglist)
 {
   char msg[200];
-
-  // Utilisation de va_list pour gérer le format du message
-  va_list arglist;
-  va_start(arglist, format);
-  vsnprintf(msg, sizeof(msg), format, arglist); // Utilisation de vsnprintf pour éviter les débordements
-  va_end(arglist);
+  vsnprintf(msg, sizeof(msg), format, arglist); // vsnprintf pour éviter les débordements
 
   // Construction du message JSON (succès ou erreur)
   String jsonResponse = "{\"" + String(resultType) + "\":{";
@@ -24,17 +19,30 @@ void sendResponse(WebServer *server, int code, const char *resultType, const cha
   jsonResponse += "}}";
 
   // Envoi de la réponse avec code HTTP et type de contenu JSON
-  server->send(code, "application/json", jsonResponse.c_str());
+  server->send(code, "application/json", jsonResponse);
+}
+
+/**
+ * Fonction générique pour envoyer une réponse
+ */
+void sendResponse(WebServer *server, int code, const char *resultType, const char *format, ...)
+{
+  va_list arglist;
+  va_start(arglist, format);
+  vSendResponse(server, code, resultType, format, arglist);
+  va_end(arglist);
 }
 
 /**
  * Envoie une réponse de succès avec un message JSON
+ * (avant : le va_list était repassé à une fonction variadique, les %d/%s
+ *  affichaient n'importe quoi)
  */
 void sendSuccessResponse(WebServer *server, int successCode, const char *format, ...)
 {
   va_list arglist;
   va_start(arglist, format);
-  sendResponse(server, successCode, "success", format, arglist);
+  vSendResponse(server, successCode, "success", format, arglist);
   va_end(arglist);
 }
 
@@ -45,7 +53,7 @@ void sendErrorResponse(WebServer *server, int errorCode, const char *format, ...
 {
   va_list arglist;
   va_start(arglist, format);
-  sendResponse(server, errorCode, "error", format, arglist);
+  vSendResponse(server, errorCode, "error", format, arglist);
   va_end(arglist);
 }
 

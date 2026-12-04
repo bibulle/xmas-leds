@@ -5,9 +5,9 @@
 
 #include "localFS.h"
 #include "serverWeb.h"
-#include "ResponseUtils.h"
-#include "FileManager.h"
-#include "LedController.h"
+#include "responseUtils.h"
+#include "fileManager.h"
+#include "ledController.h"
 #include "strip.h"
 #include "wifiCommunication.h"
 

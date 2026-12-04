@@ -129,6 +129,20 @@ bool convertCSVToBinary(const String &csvPath)
     return true;
 }
 
+// Construit le chemin d'une animation à partir de son nom
+// ("Sparkle", "/Sparkle", "Sparkle.bin" ou "animations/Sparkle.bin" -> "/animations/Sparkle.bin")
+static String animPath(String name, const char *ext = ".bin")
+{
+    name.trim();
+    if (name.startsWith("/"))
+        name = name.substring(1);
+    if (name.startsWith("animations/"))
+        name = name.substring(strlen("animations/"));
+    if (name.endsWith(".bin") || name.endsWith(".csv"))
+        name = name.substring(0, name.length() - 4);
+    return "/animations/" + name + ext;
+}
+
 // Vérification de l'existence du fichier
 bool exists(String path)
 {
@@ -227,14 +241,40 @@ void handleFileUpload()
     }
 }
 
-// Suppression d'un fichier
+// Suppression d'une animation (.bin, et le .csv éventuel)
 void handleFileDelete()
 {
-    String path = "/animations/" + (server.arg(0).startsWith("/") ? server.arg(0) : "/" + server.arg(0)) + ".csv";
-    if (exists(path))
-        LittleFS.remove(path) ? sendSuccessResponse(&server, 200, "File Deleted") : sendErrorResponse(&server, 500, "Delete Failed");
-    else
+    String name = server.hasArg("name") ? server.arg("name") : (server.args() > 0 ? server.arg(0) : "");
+    if (name.length() == 0)
+    {
+        sendErrorResponse(&server, 400, "BAD ARGS");
+        return;
+    }
+
+    String binPath = animPath(name, ".bin");
+    String csvPath = animPath(name, ".csv");
+    bool found = false;
+    bool ok = true;
+
+    if (exists(binPath))
+    {
+        found = true;
+        // Ne pas supprimer le fichier en cours de lecture
+        closeCurrentAnimFile();
+        ok = LittleFS.remove(binPath) && ok;
+    }
+    if (exists(csvPath))
+    {
+        found = true;
+        ok = LittleFS.remove(csvPath) && ok;
+    }
+
+    if (!found)
         sendErrorResponse(&server, 404, "FileNotFound");
+    else if (ok)
+        sendSuccessResponse(&server, 200, "File Deleted");
+    else
+        sendErrorResponse(&server, 500, "Delete Failed");
 }
 // Suppression de tous les fichiers dans le répertoire /animations
 void handleDeleteAllFiles()
@@ -273,7 +313,7 @@ void handleDeleteAllFiles()
             file.close();
             if (!LittleFS.remove(filePath))
             {
-                sendErrorResponse(&server, 500, "Failed to delete %s", filePath);
+                sendErrorResponse(&server, 500, "Failed to delete %s", filePath.c_str());
                 return;
             }
         }
@@ -281,30 +321,56 @@ void handleDeleteAllFiles()
     }
     sendSuccessResponse(&server, 200, "All files in /animations deleted");
 }
-// Exécution d'une animation
+// Exécution d'une animation (à la volée)
 void handleExecAnim()
 {
     if (!server.hasArg("name"))
     {
-        sendErrorResponse(&server, 500, "BAD ARGS");
+        sendErrorResponse(&server, 400, "BAD ARGS");
         return;
     }
-    String path = "/animations/" + server.arg("name") + ".csv";
-    exists(path) ? startAnim(path) : sendErrorResponse(&server, 404, "FileNotFound");
-}
-
-// Renommage d'une animation
-void handleRenameAnim()
-{
-    String path1 = "/animations/" + server.arg("name1");
-    String path2 = "/animations/" + server.arg("name2");
-    if (exists(path1))
-    {
-        LittleFS.rename(path1, path2);
-    }
-    else
+    String path = animPath(server.arg("name"), ".bin");
+    if (!exists(path))
     {
         sendErrorResponse(&server, 404, "FileNotFound");
         return;
     }
+
+    // startAnim attend le nom (sans /animations/ ni .bin)
+    String name = path.substring(strlen("/animations/"), path.length() - 4);
+    toggleStopAnimation(false);
+    startAnim(name);
+    sendSuccessResponse(&server, 200, "Started %s", name.c_str());
+}
+
+// Renommage d'une animation
+// name1/name2 : avec ou sans extension (sans extension -> .bin)
+void handleRenameAnim()
+{
+    if (!server.hasArg("name1") || !server.hasArg("name2"))
+    {
+        sendErrorResponse(&server, 400, "BAD ARGS");
+        return;
+    }
+    String n1 = server.arg("name1");
+    String n2 = server.arg("name2");
+    const char *ext = n1.endsWith(".csv") ? ".csv" : ".bin";
+    String path1 = animPath(n1, ext);
+    String path2 = animPath(n2, ext);
+
+    if (!exists(path1))
+    {
+        sendErrorResponse(&server, 404, "FileNotFound");
+        return;
+    }
+    if (path1 == path2)
+    {
+        sendSuccessResponse(&server, 200, "Nothing to rename");
+        return;
+    }
+
+    closeCurrentAnimFile();
+    if (exists(path2))
+        LittleFS.remove(path2);
+    LittleFS.rename(path1, path2) ? sendSuccessResponse(&server, 200, "Renamed") : sendErrorResponse(&server, 500, "Rename Failed");
 }

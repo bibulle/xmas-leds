@@ -73,15 +73,16 @@ export class LedsController {
     return ;
   }
 
-  // Route /anim pour supprimer un fichier d'animation (DELETE)
+  // Route /anim pour supprimer un fichier d'animation (DELETE ?name=xxx)
   @Delete('/anim')
-  handleFileDelete(@Body('filename') filename: string): string {
-    // const index = this.animations.indexOf(filename);
-    // if (index > -1) {
-    //   this.animations.splice(index, 1);
-    //   return `File ${filename} deleted`;
-    // }
-    throw new HttpException('File not found', HttpStatus.NOT_FOUND);
+  handleFileDelete(@Query('name') name: string) {
+    const base = (name || '').replace(/^\/?(animations\/)?/, '').replace(/[.](bin|csv)$/, '');
+    const before = this.animations.length;
+    this.animations = this.animations.filter((a) => a.name !== `animations/${base}.bin` && a.name !== `animations/${base}.csv`);
+    if (this.animations.length === before) {
+      throw new HttpException({ error: { code: 404, message: 'FileNotFound' } }, HttpStatus.NOT_FOUND);
+    }
+    return { success: { code: 200, message: 'File Deleted' } };
   }
 
   // Route /anim/all pour supprimer tous les fichiers d'animation (DELETE)
@@ -91,21 +92,33 @@ export class LedsController {
     return 'All animation files deleted';
   }
 
-  // Route /anim/exec pour exécuter une animation spécifique
+  // Route /anim/exec pour exécuter une animation spécifique (?name=xxx)
   @Get('/anim/exec')
-  handleExecAnim(@Query('name') name: string): string {
-    return `Executing animation ${name}`;
+  handleExecAnim(@Query('name') name: string) {
+    if (!name) {
+      throw new HttpException({ error: { code: 400, message: 'BAD ARGS' } }, HttpStatus.BAD_REQUEST);
+    }
+    const base = name.replace(/^\/?(animations\/)?/, '').replace(/[.](bin|csv)$/, '');
+    if (!this.animations.some((a) => a.name === `animations/${base}.bin`)) {
+      throw new HttpException({ error: { code: 404, message: 'FileNotFound' } }, HttpStatus.NOT_FOUND);
+    }
+    this.ledStatus.animOn = true;
+    return { success: { code: 200, message: `Started ${base}` } };
   }
 
-  // Route /anim/rename pour renommer un fichier d'animation
+  // Route /anim/rename pour renommer un fichier d'animation (?name1=xxx&name2=yyy)
   @Get('/anim/rename')
-  handleRenameAnim(@Query('oldName') oldName: string, @Query('newName') newName: string): string {
-    // const index = this.animations.indexOf(oldName);
-    // if (index > -1) {
-    //   this.animations[index] = newName;
-    //   return `Animation ${oldName} renamed to ${newName}`;
-    // }
-    throw new HttpException('File not found', HttpStatus.NOT_FOUND);
+  handleRenameAnim(@Query('name1') name1: string, @Query('name2') name2: string) {
+    if (!name1 || !name2) {
+      throw new HttpException({ error: { code: 400, message: 'BAD ARGS' } }, HttpStatus.BAD_REQUEST);
+    }
+    const norm = (n: string) => n.replace(/^\/?(animations\/)?/, '').replace(/[.](bin|csv)$/, '');
+    const anim = this.animations.find((a) => a.name === `animations/${norm(name1)}.bin`);
+    if (!anim) {
+      throw new HttpException({ error: { code: 404, message: 'FileNotFound' } }, HttpStatus.NOT_FOUND);
+    }
+    anim.name = `animations/${norm(name2)}.bin`;
+    return { success: { code: 200, message: 'Renamed' } };
   }
 }
 
