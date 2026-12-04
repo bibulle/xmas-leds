@@ -5,6 +5,7 @@
 #include "serverWeb.h"
 #include "responseUtils.h"
 #include <strip.h>
+#include "live.h"
 #include <fstream>
 #include <sstream>
 #include <vector>
@@ -338,6 +339,11 @@ void handleExecAnim()
 
     // startAnim attend le nom (sans /animations/ ni .bin)
     String name = path.substring(strlen("/animations/"), path.length() - 4);
+    // play it now, then the program goes on (leaves the effect or the looped animation)
+    if (live_getMode() != LIVE_PROGRAM)
+    {
+        live_setMode(LIVE_PROGRAM);
+    }
     toggleStopAnimation(false);
     startAnim(name);
     sendSuccessResponse(&server, 200, "Started %s", name.c_str());

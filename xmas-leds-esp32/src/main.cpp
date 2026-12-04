@@ -11,6 +11,7 @@
 #include "strip.h"
 #include "wifiCommunication.h"
 #include "ota.h"
+#include "live.h"
 
 unsigned long previousMillis1000Cycle = 0;
 unsigned long interval1000Cycle = 1000;
@@ -66,20 +67,20 @@ void setup()
   randomSeed(analogRead(4));
 
   initStrip();
+  live_setup();
   wifi_setup();
   initServerWeb();
   ota_setup();
 
   Serial.println();
   Serial.println("Settings done");
-
-  startNextAnim();
+  // the first animation (program, looped file) or effect starts in loop()
 }
 
 void loop()
 {
   ota_handle();
-  updateAnim();
+  live_update();
   wifi_check_status();
   handleServerWebClient();
 
