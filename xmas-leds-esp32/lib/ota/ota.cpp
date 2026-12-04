@@ -16,17 +16,20 @@
 static bool otaStarted = false;
 static bool otaRunning = false;
 static boolean animStoppedBefore = false;
+static bool wifiSleepBefore = true;
 
-// Show the progress on the strip: blue pixels proportional to the progress
+// Show the progress on the strip: blue pixels proportional to the progress.
+// Refreshed at most every 2% : each strip refresh blocks the reception for a few ms.
 static void showProgress(unsigned int progress, unsigned int total)
 {
-  static uint16_t lastLit = 0xFFFF;
-  uint16_t lit = total ? (uint32_t)getPixelCount() * progress / total : 0;
-  if (lit == lastLit)
+  static uint8_t lastStep = 0xFF;
+  uint8_t step = total ? (uint64_t)50 * progress / total : 0;
+  if (step == lastStep)
   {
     return;
   }
-  lastLit = lit;
+  lastStep = step;
+  uint16_t lit = (uint32_t)getPixelCount() * step / 50;
   for (uint16_t i = 0; i < getPixelCount(); i++)
   {
     setPixel(i, i < lit ? RgbColor(0, 0, colorSaturation) : RgbColor(0));
@@ -55,6 +58,9 @@ void ota_setup()
       .onStart([]()
                {
                  otaRunning = true;
+                 // WiFi modem sleep (on by default) slows the reception down a lot
+                 wifiSleepBefore = WiFi.getSleep();
+                 WiFi.setSleep(false);
                  // U_SPIFFS = "pio run -t uploadfs": replaces the whole LittleFS partition
                  // (animations, program and WiFi configuration are lost)
                  Serial.println(ArduinoOTA.getCommand() == U_FLASH ? F("OTA: firmware update start") : F("OTA: WARNING filesystem update start"));
@@ -76,6 +82,7 @@ void ota_setup()
                {
                  Serial.printf("OTA: error[%u]\n", error);
                  otaRunning = false;
+                 WiFi.setSleep(wifiSleepBefore);
                  setAllPixel(RgbColor(colorSaturation, 0, 0));
                  showStrip();
                  delay(1000);
