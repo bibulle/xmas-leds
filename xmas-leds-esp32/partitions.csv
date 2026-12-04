@@ -1,3 +1,5 @@
+# NOT USED: platformio.ini keeps the board default table (default_16MB, two app slots for OTA).
+# Kept for reference only; flashing it would remove OTA and move the LittleFS partition.
 # Name,   Type, SubType, Offset,  Size, Flags
 # Custom partition table for xmas-leds ESP32
 # Removes OTA app1 partition, keeps coredump for stability

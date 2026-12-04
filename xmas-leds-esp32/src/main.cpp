@@ -10,6 +10,7 @@
 #include "ledController.h"
 #include "strip.h"
 #include "wifiCommunication.h"
+#include "ota.h"
 
 unsigned long previousMillis1000Cycle = 0;
 unsigned long interval1000Cycle = 1000;
@@ -67,6 +68,7 @@ void setup()
   initStrip();
   wifi_setup();
   initServerWeb();
+  ota_setup();
 
   Serial.println();
   Serial.println("Settings done");
@@ -76,6 +78,7 @@ void setup()
 
 void loop()
 {
+  ota_handle();
   updateAnim();
   wifi_check_status();
   handleServerWebClient();
