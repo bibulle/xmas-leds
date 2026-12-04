@@ -54,3 +54,34 @@ id,x,y,z
 
 La premier ligne se lit :
 Pendant 200 milisecondes, mettre la led 0 plein vert, la led 1 pareil, ...
+
+## Firmware ESP32
+
+Le firmware est dans `xmas-leds-esp32` (PlatformIO, carte ESP32-S3 16 Mo).
+
+### Mise à jour sans fil (OTA)
+
+Une fois un firmware avec OTA flashé **une première fois en USB**, les mises à jour suivantes passent par le WiFi.
+
+1. Choisir un mot de passe OTA et le mettre dans une variable d'environnement, avant de lancer VS Code ou le terminal (par exemple dans `~/.zshrc`) :
+
+   ```bash
+   export XMAS_LEDS_OTA_PASSWORD='un-mot-de-passe'
+   ```
+
+   Il est compilé dans le firmware (pour tous les environnements, y compris le flash USB) et sert à l'upload. Il n'est jamais écrit dans le dépôt.
+
+2. Premier flash en USB (environnement `esp32s3_4d_gen4`), comme d'habitude.
+
+3. Ensuite, sans câble :
+
+   ```bash
+   pio run -e ota -t upload
+   ```
+
+   ou dans VS Code : barre PlatformIO → environnement `env:ota` → **Upload**.
+
+Pendant la mise à jour, l'animation s'arrête et la guirlande se remplit en bleu (progression), devient verte puis l'ESP32 redémarre. En rouge : erreur, l'ancien firmware reste en place.
+
+- L'arbre est annoncé en mDNS sous `xmas-leds.local`. Si ce nom n'est pas trouvé, remplacer `upload_port` par l'adresse IP de l'arbre dans `platformio.ini` (ou `pio run -e ota -t upload --upload-port 192.168.x.y`).
+- Ne pas lancer `uploadfs` en OTA : cela remplace toute la partition LittleFS (animations, programme et configuration WiFi perdus).
