@@ -5,7 +5,7 @@ import { ImageCreatorAbstract } from './image-creator-abstract';
 export class ImageCreatorHautBasDouble extends ImageCreatorAbstract {
   readonly logger = new Logger(ImageCreatorHautBasDouble.name);
 
-  name: string = 'Haut-Bas-Double';
+  name = 'Haut-Bas-Double';
   width = 15;
   height = 15;
   defaultColors: ImageAnimationColor[] = [

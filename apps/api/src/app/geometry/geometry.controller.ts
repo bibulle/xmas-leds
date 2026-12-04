@@ -118,7 +118,7 @@ export class GeometryController {
    * 2. Detecting false positives (consecutive LEDs abnormally far apart)
    * 3. Interpolating missing coordinates (NaN) from adjacent LEDs
    */
-  private cleanPoints(points: Point[], useBaseFile: boolean = false): void {
+  private cleanPoints(points: Point[], useBaseFile = false): void {
     this.logger.log('=== Phase de nettoyage des positions ===');
 
     // Phase 0: Load from base file if requested

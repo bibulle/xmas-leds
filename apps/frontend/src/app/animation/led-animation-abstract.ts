@@ -8,7 +8,7 @@ export abstract class LedAnimationAbstract implements LedAnimation {
   lines: Line[] = [];
 
   options: LedAnimOption[] = [];
-  lastOptions: string = '';
+  lastOptions = '';
 
   constructor(titre: string, private animationService: AnimationService) {
     this.titre = titre;

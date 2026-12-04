@@ -6,9 +6,10 @@ import { NotificationService } from '../../notification/notification.service';
 import { CaptureService } from './capture.service';
 
 @Component({
-  selector: 'xmas-leds-capture',
-  templateUrl: './capture.component.html',
-  styleUrls: ['./capture.component.scss'],
+    selector: 'xmas-leds-capture',
+    templateUrl: './capture.component.html',
+    styleUrls: ['./capture.component.scss'],
+    standalone: false
 })
 export class CaptureComponent {
   showWebcam = true;

@@ -1,12 +1,24 @@
 <div class="status">
-  <div *ngIf="progress !== null">
-    <mat-progress-bar mode="determinate" [value]="progress" color="secondary"></mat-progress-bar>
-  </div>
-  <div *ngIf="ledStatus && ledStatus.defined" class="ok text-secondary-dark">
-    Led connected<span> (free : {{ freeBytes }})</span>
-    <button mat-raised-button color="accent" class="mt-1 mb-2" *ngIf="ledStatus.animOn" (click)="stopAnims()">Stop Animations</button>
-    <button mat-raised-button color="accent" class="mt-1 mb-2" *ngIf="!ledStatus.animOn" (click)="startAnims()">Start Animations</button>
-  </div>
-  <div *ngIf="ledStatus && ! ledStatus.defined" class="ko text-primary-dark">Led not defined {{ledStatus.defined}}</div>
-  <div *ngIf="!ledStatus" class="ko text-primary-dark">Led not connected</div>
+  @if (progress !== null) {
+    <div>
+      <mat-progress-bar mode="determinate" [value]="progress" color="secondary"></mat-progress-bar>
+    </div>
+  }
+  @if (ledStatus && ledStatus.defined) {
+    <div class="ok text-secondary-dark">
+      Led connected<span> (free : {{ freeBytes }})</span>
+      @if (ledStatus.animOn) {
+        <button mat-raised-button color="accent" class="mt-1 mb-2" (click)="stopAnims()">Stop Animations</button>
+      }
+      @if (!ledStatus.animOn) {
+        <button mat-raised-button color="accent" class="mt-1 mb-2" (click)="startAnims()">Start Animations</button>
+      }
+    </div>
+  }
+  @if (ledStatus && ! ledStatus.defined) {
+    <div class="ko text-primary-dark">Led not defined {{ledStatus.defined}}</div>
+  }
+  @if (!ledStatus) {
+    <div class="ko text-primary-dark">Led not connected</div>
+  }
 </div>

@@ -6,9 +6,10 @@ import { PointsService } from '../points/points.service';
 import { AnimationService } from '../animation/animation.service';
 
 @Component({
-  selector: 'xmas-leds-tree',
-  templateUrl: './tree.component.html',
-  styleUrls: ['./tree.component.scss'],
+    selector: 'xmas-leds-tree',
+    templateUrl: './tree.component.html',
+    styleUrls: ['./tree.component.scss'],
+    standalone: false
 })
 export class TreeComponent implements OnInit, AfterViewInit, OnChanges {
   @ViewChild('canvas')

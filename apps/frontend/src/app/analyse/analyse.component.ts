@@ -6,9 +6,10 @@ import { ConfigService } from '../config.service';
 import { AnalyseService } from './analyse.service';
 
 @Component({
-  selector: 'xmas-leds-analyse',
-  templateUrl: './analyse.component.html',
-  styleUrls: ['./analyse.component.scss'],
+    selector: 'xmas-leds-analyse',
+    templateUrl: './analyse.component.html',
+    styleUrls: ['./analyse.component.scss'],
+    standalone: false
 })
 export class AnalyzeComponent implements OnInit {
   showConf = false;

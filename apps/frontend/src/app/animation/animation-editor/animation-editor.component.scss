@@ -134,3 +134,11 @@
 //     display: none;
 //   }
 // }
+
+// Native color picker inside a mat-form-field
+input.color-input {
+  height: 2em;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}

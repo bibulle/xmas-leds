@@ -5,7 +5,7 @@ import { ImageCreatorAbstract } from './image-creator-abstract';
 export class ImageCreatorDiagonale extends ImageCreatorAbstract {
   readonly logger = new Logger(ImageCreatorDiagonale.name);
 
-  name: string = 'Diagonale';
+  name = 'Diagonale';
   width = 15;
   height = 15;
   defaultColors: ImageAnimationColor[] = [

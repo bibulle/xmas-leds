@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -12,10 +12,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'xmas-leds-admin',
-  standalone: true,
-  imports: [
-    CommonModule,
+    selector: 'xmas-leds-admin',
+    imports: [
     FormsModule,
     MatButtonModule,
     MatCardModule,
@@ -24,10 +22,10 @@ import { FormsModule } from '@angular/forms';
     MatSnackBarModule,
     MatListModule,
     MatSelectModule,
-    MatFormFieldModule,
-  ],
-  templateUrl: './admin.component.html',
-  styleUrls: ['./admin.component.scss'],
+    MatFormFieldModule
+],
+    templateUrl: './admin.component.html',
+    styleUrls: ['./admin.component.scss']
 })
 export class AdminComponent {
   uploading = false;

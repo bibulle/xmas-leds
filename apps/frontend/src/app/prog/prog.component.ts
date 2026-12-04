@@ -4,9 +4,10 @@ import { AnimationService } from '../animation/animation.service';
 import { PointsService } from '../points/points.service';
 
 @Component({
-  selector: 'xmas-leds-prog',
-  templateUrl: './prog.component.html',
-  styleUrl: './prog.component.scss',
+    selector: 'xmas-leds-prog',
+    templateUrl: './prog.component.html',
+    styleUrl: './prog.component.scss',
+    standalone: false
 })
 export class ProgComponent implements OnInit {
   

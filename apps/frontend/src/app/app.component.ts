@@ -4,9 +4,10 @@ import { from, mergeMap } from 'rxjs';
 import { ConfigService } from './config.service';
 
 @Component({
-  selector: 'xmas-leds-root',
-  templateUrl: './app.component.html',
-  styleUrls: ['./app.component.scss'],
+    selector: 'xmas-leds-root',
+    templateUrl: './app.component.html',
+    styleUrls: ['./app.component.scss'],
+    standalone: false
 })
 export class AppComponent implements OnInit {
   constructor(private route: ActivatedRoute, private configService: ConfigService) {}

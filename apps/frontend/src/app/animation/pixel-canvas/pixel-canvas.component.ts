@@ -2,26 +2,25 @@ import { AfterViewInit, Component, ElementRef, Input, ViewChild, HostListener, O
 import { ImageAnimation } from '@xmas-leds/api-interfaces';
 
 @Component({
-  selector: 'xmas-leds-pixel-canvas',
-  templateUrl: './pixel-canvas.component.html',
-  styleUrls: ['./pixel-canvas.component.css']
+    selector: 'xmas-leds-pixel-canvas',
+    templateUrl: './pixel-canvas.component.html',
+    styleUrls: ['./pixel-canvas.component.css'],
+    standalone: false
 })
 export class PixelCanvasComponent implements AfterViewInit, OnDestroy {
   @ViewChild('animationCanvas') canvas!: ElementRef<HTMLCanvasElement>;
 
   @Input() image: ImageAnimation | undefined;
-  @Input() size: number = 50; // Taille normale du canvas
-  @Input() sizeHover: number = 80; // Taille du canvas lors du hover
-  @Input() animationDuration: number = 2000; // Durée totale de l'animation en ms
+  @Input() size = 50; // Taille normale du canvas
+  @Input() sizeHover = 80; // Taille du canvas lors du hover
+  @Input() animationDuration = 2000; // Durée totale de l'animation en ms
 
-  currentFrame: number = 0;
-  isHovered: boolean = false; // Indique si le canvas est survolé
+  currentFrame = 0;
+  isHovered = false; // Indique si le canvas est survolé
 
   private animationId: number | null = null; // Pour gérer l'animation
   private lastTimestamp: number | null = null; // Dernier timestamp capturé
-  private frameDuration: number = 0; // Durée d'une frame
-
-  constructor() {}
+  private frameDuration = 0; // Durée d'une frame
 
   ngAfterViewInit(): void {
     this.initializeCanvas();

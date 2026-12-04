@@ -1,3 +1,5 @@
-  <div class="notif" *ngFor="let notif of notifs">
+@for (notif of notifs; track notif) {
+  <div class="notif">
     <div [className]="notif.level">{{notif.msg}}</div>
   </div>
+}
