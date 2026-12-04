@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { ApiReturn } from '@xmas-leds/api-interfaces';
 import { WebcamImage } from 'ngx-webcam';
 import { Observable, Subject } from 'rxjs';
@@ -9,15 +9,15 @@ import { ConfigService } from '../../config.service';
   providedIn: 'root',
 })
 export class CaptureService {
+  private httpClient = inject(HttpClient);
+  private configService = inject(ConfigService);
+
 
 
   // webcam snapshot trigger
   private captureImageTrigger: Subject<void> = new Subject<void>();
   // image received
   private image: WebcamImage | undefined;
-
-  constructor(private httpClient: HttpClient, private configService: ConfigService) {
-  }
 
   /**
    * Capture an image (and return it's URL or base64)

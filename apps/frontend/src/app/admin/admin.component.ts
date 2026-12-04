@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 
 import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,6 +29,9 @@ import { FormsModule } from '@angular/forms';
     styleUrls: ['./admin.component.scss']
 })
 export class AdminComponent {
+  private http = inject(HttpClient);
+  private snackBar = inject(MatSnackBar);
+
   uploading = false;
   downloading = false;
   uploadingIndividual = false;
@@ -40,11 +43,6 @@ export class AdminComponent {
     { value: 'image', label: 'Image d\'animation (*.json)', accept: '.json' },
     { value: 'tree-image', label: 'Image capturée (*.jpg)', accept: '.jpg,.jpeg,.png' },
   ];
-
-  constructor(
-    private http: HttpClient,
-    private snackBar: MatSnackBar
-  ) {}
 
   downloadAllData() {
     this.downloading = true;

@@ -16,6 +16,8 @@ All notable changes to this project will be documented in this file. See [commit
 - Remove deprecated `@angular/animations` (unused since Material 20) and `@angular/platform-browser-dynamic`.
 - Replace deprecated `standard-version` with `commit-and-tag-version` (same CLI, same `.versionrc.json`).
 - Animation CSV upload: keep the MIME type check (NestJS 11 `FileTypeValidator` now reads magic numbers, which CSV doesn't have).
+- Upgrade Angular 21 → 22, Nx 23 → 24, TypeScript 5.9 → 6 (#72): new `@angular/build:application` builder (esbuild + Vite dev server), Nx inferred targets, NestJS stays on 11. `npm audit`: 0 critical, 0 high.
+- Standalone components, `bootstrapApplication` and `inject()` everywhere, all NgModules removed (#69). Remove unused `ngx-color-picker`, `webpack-dev-server`, `@eslint/eslintrc`.
 - Simulator: `/strip/change` accepts POST like the ESP32 (was GET only, so `/api/leds/change` failed against the simulator).
 
 ### Features

@@ -1,22 +1,25 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { APP_VERSION } from '../version';
+import { MatToolbar, MatToolbarRow } from '@angular/material/toolbar';
+import { MatIconButton } from '@angular/material/button';
+import { MatMenuTrigger, MatMenu } from '@angular/material/menu';
+import { MatIcon } from '@angular/material/icon';
+import { StatusComponent } from '../status/status.component';
 
 @Component({
     selector: 'xmas-leds-header',
     templateUrl: './header.component.html',
     styleUrl: './header.component.scss',
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [MatToolbar, MatToolbarRow, MatIconButton, MatMenuTrigger, MatIcon, RouterLink, StatusComponent, MatMenu]
 })
 export class HeaderComponent implements OnInit {
+  private _router = inject(Router);
+
 
   version = APP_VERSION;
   links: { path?: string; label: string; icon: string; selected: boolean }[] = [];
-
-  constructor(private _router: Router) {
-
-  }
 
   ngOnInit(): void {
 

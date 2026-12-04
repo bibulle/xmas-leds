@@ -8,9 +8,6 @@ export default [
   {
     files: ['**/*.ts'],
     rules: {
-      // Switching the whole app to inject() and standalone components is done separately (#69)
-      '@angular-eslint/prefer-inject': 'off',
-      '@angular-eslint/prefer-standalone': 'off',
       // Angular 22 defaults to OnPush; the app mutates state in place, so components keep
       // ChangeDetectionStrategy.Eager (added by the v22 migration). Moving to OnPush/signals is a refactoring.
       '@angular-eslint/prefer-on-push-component-change-detection': 'off',

@@ -5,8 +5,7 @@ import { ImageAnimation } from '@xmas-leds/api-interfaces';
     selector: 'xmas-leds-pixel-canvas',
     templateUrl: './pixel-canvas.component.html',
     styleUrls: ['./pixel-canvas.component.css'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class PixelCanvasComponent implements AfterViewInit, OnDestroy {
   @ViewChild('animationCanvas') canvas!: ElementRef<HTMLCanvasElement>;

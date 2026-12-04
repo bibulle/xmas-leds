@@ -1,7 +1,7 @@
  
-import { Component, ElementRef, Input, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
-import { FormControl } from '@angular/forms';
-import { MatSelectChange } from '@angular/material/select';
+import { Component, ElementRef, Input, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatSelectChange, MatSelect, MatOption } from '@angular/material/select';
 import { Color, ImageAnimation, Led, LedAnimOption, LedAnimOptionColor, LedAnimOptionType, LedAnimation, Point } from '@xmas-leds/api-interfaces';
 import { catchError, of } from 'rxjs';
 import { LedsService } from '../../leds/leds.service';
@@ -11,15 +11,23 @@ import { LedAnimationVertical } from '../led-animation-vertical';
 import { LedAnimationSparkle } from '../led-animation-sparkle';
 import { FileUploadService } from '../file-upload/file-upload.service';
 import { LedAnimationImage } from '../led-animation-image';
+import { MatFormField, MatLabel, MatInput, MatSuffix } from '@angular/material/input';
+import { MatButton } from '@angular/material/button';
+import { PixelCanvasComponent } from '../pixel-canvas/pixel-canvas.component';
 
 @Component({
     selector: 'xmas-leds-animation-editor',
     templateUrl: './animation-editor.component.html',
     styleUrls: ['./animation-editor.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [MatFormField, MatLabel, MatSelect, MatOption, MatButton, MatInput, FormsModule, MatSuffix, ReactiveFormsModule, PixelCanvasComponent]
 })
 export class AnimationEditorComponent implements OnInit {
+  private animationService = inject(AnimationService);
+  private ledsService = inject(LedsService);
+  private fileUploadService = inject(FileUploadService);
+  private notificationService = inject(NotificationService);
+
   private leds: Led[] = [];
   file: File | null = null; // Variable to store file
   loading = false; // Flag variable
@@ -45,8 +53,6 @@ export class AnimationEditorComponent implements OnInit {
   public color = '#FFFF00';
 
   imageAnimations: ImageAnimation[] = [];
-
-  constructor(private animationService: AnimationService, private ledsService: LedsService, private fileUploadService: FileUploadService, private notificationService: NotificationService) {}
 
   public animations: LedAnimation[] = [
     new LedAnimationVertical('Vertical', this.animationService),

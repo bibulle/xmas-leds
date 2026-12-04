@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Point } from '@xmas-leds/api-interfaces';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -9,10 +9,12 @@ import { AnimationService } from '../animation/animation.service';
     selector: 'xmas-leds-tree',
     templateUrl: './tree.component.html',
     styleUrls: ['./tree.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class TreeComponent implements OnInit, AfterViewInit, OnChanges {
+  private pointsService = inject(PointsService);
+  private animationService = inject(AnimationService);
+
   @ViewChild('canvas')
   private canvasRef: ElementRef | undefined;
 
@@ -98,8 +100,6 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges {
     this.animateScene();
     this.renderer.render(this.scene, this.camera);
   }
-
-  constructor(private pointsService: PointsService, private animationService: AnimationService) {}
 
   ngOnChanges(): void {
     if (this.points.length > 0) {

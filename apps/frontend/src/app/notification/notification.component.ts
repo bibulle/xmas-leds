@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Notif } from '@xmas-leds/api-interfaces';
 import { NotificationService } from './notification.service';
 
@@ -6,13 +6,12 @@ import { NotificationService } from './notification.service';
     selector: 'xmas-leds-notification',
     templateUrl: './notification.component.html',
     styleUrls: ['./notification.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class NotificationComponent implements OnInit {
-  notifs: Notif[] = [];
+  private notificationService = inject(NotificationService);
 
-  constructor(private notificationService: NotificationService) {}
+  notifs: Notif[] = [];
 
   ngOnInit() {
     this.notificationService.notificationObservable().subscribe((notif) => {

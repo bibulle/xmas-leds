@@ -1,18 +1,26 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Advancement, Config } from '@xmas-leds/api-interfaces';
 import { Image } from 'image-js';
 import { ConfigService } from '../config.service';
 import { AnalyseService } from './analyse.service';
+import { MatButton } from '@angular/material/button';
+import { MatCard } from '@angular/material/card';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatFormField, MatLabel, MatInput } from '@angular/material/input';
+import { CaptureComponent } from './capture/capture.component';
 
 @Component({
     selector: 'xmas-leds-analyse',
     templateUrl: './analyse.component.html',
     styleUrls: ['./analyse.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [MatButton, MatCard, MatCheckbox, MatFormField, MatLabel, MatInput, CaptureComponent]
 })
 export class AnalyzeComponent implements OnInit {
+  private analyseService = inject(AnalyseService);
+  private configService = inject(ConfigService);
+
   showConf = false;
   config: Config = new Config();
 
@@ -20,11 +28,6 @@ export class AnalyzeComponent implements OnInit {
   public roiImg: Image[] = [];
 
   advancement: Advancement = new Advancement();
-
-  // public grey: Image | undefined;
-  // public mask: Image | undefined;
-
-  constructor(private analyseService: AnalyseService, private configService: ConfigService) {}
 
   ngOnInit() {
     this.analyseService.imageObservable().subscribe((img) => {

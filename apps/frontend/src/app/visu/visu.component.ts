@@ -1,18 +1,20 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Point } from '@xmas-leds/api-interfaces';
 import { PointsService } from '../points/points.service';
+import { AnimationEditorComponent } from '../animation/animation-editor/animation-editor.component';
+import { TreeComponent } from '../tree/tree.component';
 
 @Component({
     selector: 'xmas-leds-visu',
     templateUrl: './visu.component.html',
     styleUrls: ['./visu.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [AnimationEditorComponent, TreeComponent]
 })
 export class VisuComponent implements OnInit {
-  points: Point[] = [];
+  private pointsService = inject(PointsService);
 
-  constructor(private pointsService: PointsService) {}
+  points: Point[] = [];
 
   ngOnInit(): void {
     this.pointsService.getPointsFromBackend().then((points) => {

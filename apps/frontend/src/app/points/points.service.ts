@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Point, ApiReturn } from '@xmas-leds/api-interfaces';
 import { NotificationService } from '../notification/notification.service';
 
@@ -7,7 +7,9 @@ import { NotificationService } from '../notification/notification.service';
   providedIn: 'root',
 })
 export class PointsService {
-  constructor(private httpClient: HttpClient, private notificationService: NotificationService) {}
+  private httpClient = inject(HttpClient);
+  private notificationService = inject(NotificationService);
+
 
   sendPointsToBackend(points: Point[], useBaseFile?: boolean): Promise<string> {
     return new Promise<string>((resolve, reject) => {

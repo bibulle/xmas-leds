@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { ApiReturn, Color, ImageAnimation, Led, LedAnimation, LedProgram, Line } from '@xmas-leds/api-interfaces';
 import { lastValueFrom, map, Subject } from 'rxjs';
 import { ConfigService } from '../config.service';
@@ -13,7 +13,11 @@ import { LedAnimationImage } from './led-animation-image';
   providedIn: 'root',
 })
 export class AnimationService {
-  constructor(private ledsService: LedsService, private httpClient: HttpClient, private configService: ConfigService, private notificationService: NotificationService) {}
+  private ledsService = inject(LedsService);
+  private httpClient = inject(HttpClient);
+  private configService = inject(ConfigService);
+  private notificationService = inject(NotificationService);
+
 
   changingColor: Subject<Led> = new Subject();
   animationsListNeedRefresh: Subject<boolean> = new Subject();
