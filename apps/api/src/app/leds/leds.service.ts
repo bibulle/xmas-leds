@@ -210,11 +210,16 @@ export class LedsService {
     return new Promise<{ animations: string[]; files: AnimationFile[] }>((resolve, reject) => {
       this.httpService.get<AnimationFile[]>(`http://${this._configService.get('LEDS_IP')}/list?dir=/animations`, { timeout: 4000 }).subscribe({
         next: (response) => {
-          const anims = response.data
-            .filter((af) => af.name.endsWith('.csv'))
-            .map((af) => {
-              return af.name.replace(/^animations\//, '').replace(/[.]csv$/, '');
-            });
+          // Animations are stored as .bin on the tree (program.csv is the program, not an animation)
+          const anims = [
+            ...new Set(
+              response.data
+                .filter((af) => af.type !== 'dir')
+                .map((af) => af.name.replace(/^\/?animations\//, ''))
+                .filter((name) => /[.](bin|csv)$/.test(name) && name !== 'program.csv')
+                .map((name) => name.replace(/[.](bin|csv)$/, ''))
+            ),
+          ];
           resolve({ animations: anims, files: response.data });
         },
         error: (error) => {
