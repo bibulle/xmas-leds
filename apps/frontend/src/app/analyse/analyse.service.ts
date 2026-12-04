@@ -236,8 +236,6 @@ export class AnalyseService {
           const minSurfaces = [8, 6, 5, 4, 3, 2, 1];
 
           let myRois: MyRoi[] = [];
-          let bestThreshold = 0;
-          let bestMinSurface = 0;
 
           // Try to find exactly one LED with progressively relaxed parameters
           for (const threshold of thresholds) {
@@ -282,14 +280,10 @@ export class AnalyseService {
               // Strategy: prefer finding exactly 1 ROI, but accept the brightest if we find multiple
               if (candidateRois.length === 1) {
                 myRois = candidateRois;
-                bestThreshold = threshold;
-                bestMinSurface = minSurface;
                 break;
               } else if (candidateRois.length > 1 && myRois.length === 0) {
                 // Keep this as fallback, but keep looking for exactly 1
                 myRois = candidateRois;
-                bestThreshold = threshold;
-                bestMinSurface = minSurface;
               }
             }
             if (myRois.length === 1) break; // Found exactly one, stop searching

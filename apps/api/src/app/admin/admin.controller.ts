@@ -5,7 +5,6 @@ import {
   Res,
   UploadedFile,
   UseInterceptors,
-  StreamableFile,
   BadRequestException,
   InternalServerErrorException,
   Body,
