@@ -76,7 +76,7 @@
 <img [src]="mask.toDataURL()"/>
 </div> -->
 <div class="flex justify-center">
-  @for (img of roiImg; track img) {
+  @for (img of roiImg; track $index) {
     <div>
       <img [src]="img.toDataURL()" alt="Zone détectée" />
     </div>

@@ -31,16 +31,17 @@ export class CaptureService {
         return resolve(`/api/image/loadCapture/${angle}/${index}`); 
       }
 
-      // console.log('captureImage');
+      // never reuse a previous snapshot
+      this.image = undefined;
+      // the webcam answers synchronously (if it is displayed)
       this.captureImageTrigger.next();
 
-      for (let i = 0; i < 1000; i++) {
-        if (this.image) {
-          this.sendImageToBackend(angle, index, this.image);
-          return resolve(this.image.imageAsDataUrl);
-        }
+      const image = this.image as WebcamImage | undefined;
+      if (image) {
+        this.sendImageToBackend(angle, index, image).catch((error) => console.error('Cannot save capture', error));
+        return resolve(image.imageAsDataUrl);
       }
-      reject('Cannot capture image !!');
+      reject('Cannot capture image (is the webcam on?)');
     });
   }
 

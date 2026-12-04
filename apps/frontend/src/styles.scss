@@ -47,6 +47,12 @@ $frontend-theme: palette-helper.modify-background($frontend-theme, #c8e6c9);
 // that you are using.
 @include mat.all-component-themes($frontend-theme);
 
+// Since Material 19, .mat-app-background reads its color from a CSS variable
+// that the theme background palette above no longer feeds: set it directly.
+html {
+  --mat-app-background-color: #c8e6c9;
+}
+
 html,
 body {
   margin: 0;
