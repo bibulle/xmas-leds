@@ -6,23 +6,8 @@
   "tags": [],
   "targets": {
     "build": {
-      "executor": "@nx/webpack:webpack",
-      "outputs": ["{options.outputPath}"],
-      "defaultConfiguration": "production",
-      "options": {
-        "target": "node",
-        "compiler": "tsc",
-        "outputPath": "dist/apps/led-simulator",
-        "main": "apps/led-simulator/src/main.ts",
-        "tsConfig": "apps/led-simulator/tsconfig.app.json",
-        "assets": ["apps/led-simulator/src/assets"],
-        "isolatedConfig": true,
-        "webpackConfig": "apps/led-simulator/webpack.config.js"
-      },
-      "configurations": {
-        "development": {},
-        "production": {}
-      }
+      "outputs": ["{workspaceRoot}/dist/apps/led-simulator"],
+      "defaultConfiguration": "production"
     },
     "serve": {
       "executor": "@nx/js:node",
@@ -37,17 +22,6 @@
         "production": {
           "buildTarget": "led-simulator:build:production"
         }
-      }
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"]
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "apps/led-simulator/jest.config.ts"
       }
     }
   }

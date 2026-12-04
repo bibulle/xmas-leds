@@ -1,11 +1,11 @@
-import { AfterViewInit, Component, ElementRef, Input, ViewChild, HostListener, OnDestroy } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, ViewChild, HostListener, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { ImageAnimation } from '@xmas-leds/api-interfaces';
 
 @Component({
     selector: 'xmas-leds-pixel-canvas',
     templateUrl: './pixel-canvas.component.html',
     styleUrls: ['./pixel-canvas.component.css'],
-    standalone: false
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class PixelCanvasComponent implements AfterViewInit, OnDestroy {
   @ViewChild('animationCanvas') canvas!: ElementRef<HTMLCanvasElement>;

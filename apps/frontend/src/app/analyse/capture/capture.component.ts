@@ -1,17 +1,23 @@
-import { Component } from '@angular/core';
-import { WebcamImage, WebcamInitError } from 'ngx-webcam';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { WebcamImage, WebcamInitError, WebcamModule } from 'ngx-webcam';
 import { Observable } from 'rxjs';
 import { ConfigService } from '../../config.service';
 import { NotificationService } from '../../notification/notification.service';
 import { CaptureService } from './capture.service';
+import { JsonPipe } from '@angular/common';
 
 @Component({
     selector: 'xmas-leds-capture',
     templateUrl: './capture.component.html',
     styleUrls: ['./capture.component.scss'],
-    standalone: false
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [WebcamModule, JsonPipe]
 })
 export class CaptureComponent {
+  private captureService = inject(CaptureService);
+  private configService = inject(ConfigService);
+  private notificationService = inject(NotificationService);
+
   showWebcam = true;
 
   public videoOptions: MediaTrackConstraints = {
@@ -19,8 +25,6 @@ export class CaptureComponent {
     height: { ideal: 576 },
   };
   public errors: WebcamInitError[] = [];
-
-  constructor(private captureService: CaptureService, private configService: ConfigService, private notificationService: NotificationService) {}
 
   public async handleImage(webcamImage: WebcamImage): Promise<void> {
     this.captureService.handleImage(webcamImage);

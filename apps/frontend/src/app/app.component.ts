@@ -1,16 +1,21 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { from, mergeMap } from 'rxjs';
 import { ConfigService } from './config.service';
+import { HeaderComponent } from './header/header.component';
+import { NotificationComponent } from './notification/notification.component';
 
 @Component({
     selector: 'xmas-leds-root',
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
-    standalone: false
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [HeaderComponent, RouterOutlet, NotificationComponent]
 })
 export class AppComponent implements OnInit {
-  constructor(private route: ActivatedRoute, private configService: ConfigService) {}
+  private route = inject(ActivatedRoute);
+  private configService = inject(ConfigService);
+
 
   ngOnInit() {
     this.route.queryParams

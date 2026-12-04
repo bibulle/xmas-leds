@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { ApiReturn, Led } from '@xmas-leds/api-interfaces';
 import { ConfigService } from '../config.service';
 import { NotificationService } from '../notification/notification.service';
@@ -8,8 +8,10 @@ import { NotificationService } from '../notification/notification.service';
   providedIn: 'root',
 })
 export class LedsService {
-  constructor(private httpClient: HttpClient, private configService: ConfigService, private notificationService: NotificationService) {
-  }
+  private httpClient = inject(HttpClient);
+  private configService = inject(ConfigService);
+  private notificationService = inject(NotificationService);
+
 
   switchAllOff() {
     return new Promise<string>((resolve, reject) => {

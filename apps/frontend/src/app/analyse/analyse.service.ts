@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Advancement, MyRoi, Point, Status } from '@xmas-leds/api-interfaces';
 import { Image } from 'image-js';
 import { BehaviorSubject, concatMap, filter, lastValueFrom, Observable, of, range, Subject, takeUntil, toArray } from 'rxjs';
@@ -13,6 +13,12 @@ import { CaptureService } from './capture/capture.service';
   providedIn: 'root',
 })
 export class AnalyseService {
+  private captureService = inject(CaptureService);
+  private ledsService = inject(LedsService);
+  private configService = inject(ConfigService);
+  private pointsService = inject(PointsService);
+  private notificationService = inject(NotificationService);
+
   private imageTrigger: Subject<Image> = new Subject<Image>();
   private imageRoisTrigger: Subject<Image[]> = new Subject<Image[]>();
   private avancementTrigger: BehaviorSubject<Advancement> = new BehaviorSubject<Advancement>(new Advancement());
@@ -20,14 +26,6 @@ export class AnalyseService {
   private imageWidth = NaN;
   private rois: any[][] = [[], [], [], []];
   private points: Point[] = [];
-
-  constructor(
-    private captureService: CaptureService,
-    private ledsService: LedsService,
-    private configService: ConfigService,
-    private pointsService: PointsService,
-    private notificationService: NotificationService
-  ) {}
 
   async resetAnalyse() {
     this.avancementTrigger.next(new Advancement());

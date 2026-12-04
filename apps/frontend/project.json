@@ -7,18 +7,30 @@
   "tags": [],
   "targets": {
     "build": {
-      "executor": "@angular-devkit/build-angular:browser",
-      "outputs": ["{options.outputPath}"],
+      "executor": "@angular/build:application",
+      "outputs": [
+        "{options.outputPath.base}"
+      ],
       "defaultConfiguration": "production",
       "options": {
-        "outputPath": "dist/apps/frontend",
+        "outputPath": {
+          "base": "dist/apps/frontend",
+          "browser": ""
+        },
         "index": "apps/frontend/src/index.html",
-        "main": "apps/frontend/src/main.ts",
-        "polyfills": ["zone.js"],
+        "browser": "apps/frontend/src/main.ts",
+        "polyfills": [
+          "zone.js"
+        ],
         "tsConfig": "apps/frontend/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
-        "assets": ["apps/frontend/src/favicon.ico", "apps/frontend/src/assets"],
-        "styles": ["apps/frontend/src/styles.scss"],
+        "assets": [
+          "apps/frontend/src/favicon.ico",
+          "apps/frontend/src/assets"
+        ],
+        "styles": [
+          "apps/frontend/src/styles.scss"
+        ],
         "scripts": [],
         "allowedCommonJsDependencies": [
           "web-worker-manager",
@@ -33,6 +45,7 @@
           "js-quantities",
           "new-array",
           "has-own",
+          "fast-jpeg",
           "ml-disjoint-set",
           "js-priority-queue",
           "debug",
@@ -59,9 +72,7 @@
           "outputHashing": "all"
         },
         "development": {
-          "buildOptimizer": false,
           "optimization": false,
-          "vendorChunk": true,
           "extractLicenses": false,
           "sourceMap": true,
           "namedChunks": true
@@ -69,7 +80,7 @@
       }
     },
     "serve": {
-      "executor": "@angular-devkit/build-angular:dev-server",
+      "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
       "continuous": true,
       "options": {
@@ -83,23 +94,15 @@
         "development": {
           "buildTarget": "frontend:build:development"
         }
+      },
+      "readyWhen": {
+        "signal": true
       }
     },
     "extract-i18n": {
-      "executor": "@angular-devkit/build-angular:extract-i18n",
+      "executor": "@angular/build:extract-i18n",
       "options": {
         "buildTarget": "frontend:build"
-      }
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint"
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "apps/frontend/jest.config.ts",
-        "tsConfig": "apps/frontend/tsconfig.spec.json"
       }
     }
   }

@@ -1,14 +1,24 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { ImageAnimation, LedAnimation, LedAnimOptionType, LedProgram, Point } from '@xmas-leds/api-interfaces';
 import { AnimationService } from '../animation.service';
+import { MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelDescription, MatExpansionPanelActionRow } from '@angular/material/expansion';
+import { MatIcon } from '@angular/material/icon';
+import { PixelCanvasComponent } from '../pixel-canvas/pixel-canvas.component';
+import { MatSlider, MatSliderThumb } from '@angular/material/slider';
+import { FormsModule } from '@angular/forms';
+import { MatButton } from '@angular/material/button';
+import { DecimalPipe } from '@angular/common';
 
 @Component({
     selector: 'xmas-leds-animation-display',
     templateUrl: './animation-display.component.html',
     styleUrl: './animation-display.component.scss',
-    standalone: false
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatIcon, MatExpansionPanelDescription, PixelCanvasComponent, MatSlider, MatSliderThumb, FormsModule, MatExpansionPanelActionRow, MatButton, DecimalPipe]
 })
 export class AnimationDisplayComponent implements OnInit {
+  private animationService = inject(AnimationService);
+
   public program = new LedProgram();
   public animations: LedAnimation[] = [];
   public imageAnimations: ImageAnimation[] = [];
@@ -18,8 +28,6 @@ export class AnimationDisplayComponent implements OnInit {
   divisor = 7;
 
   @Input() public points: Point[] = [];
-
-  constructor(private animationService: AnimationService) {}
 
   ngOnInit(): void {
     this.animationService.loadImageAnimations().then((images) => {

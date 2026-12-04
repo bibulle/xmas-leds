@@ -1,22 +1,27 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { LedsStatus } from '@xmas-leds/api-interfaces';
 import { LedsService } from '../leds/leds.service';
 import { AnimationService } from '../animation/animation.service';
 import { StatusService } from './status.service';
+import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatButton } from '@angular/material/button';
 
 @Component({
     selector: 'xmas-leds-status',
     templateUrl: './status.component.html',
     styleUrls: ['./status.component.scss'],
-    standalone: false
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [MatProgressBar, MatButton]
 })
 export class StatusComponent implements OnInit {
+  private ledsService = inject(LedsService);
+  private animationService = inject(AnimationService);
+  private statusService = inject(StatusService);
+
   public ledStatus: LedsStatus | undefined;
   public freeBytes = '';
 
   progress = 0;
-
-  constructor(private ledsService: LedsService, private animationService: AnimationService, private statusService: StatusService) {}
 
   ngOnInit() {
     this.statusService.onProgress().subscribe((progress: number) => {
