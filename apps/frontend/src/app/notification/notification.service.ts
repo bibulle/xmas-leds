@@ -24,7 +24,7 @@ export class NotificationService {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   launchNotif_ERROR(error: any) {
     console.error(error);
-    let msg="ERROR";
+    let msg;
     if (error && error.error && error.error.message) {
       msg = error.error.message;
     } else if (error && error.message) {

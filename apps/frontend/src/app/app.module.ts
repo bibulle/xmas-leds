@@ -13,7 +13,6 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterModule } from '@angular/router';
 import { AnalyseModule } from './analyse/analyse.module';
 import { AppComponent } from './app.component';
@@ -29,7 +28,6 @@ import { VisuModule } from './visu/visu.module';
 
 @NgModule({ declarations: [AppComponent, StatusComponent, NotificationComponent, HeaderComponent],
     bootstrap: [AppComponent], imports: [BrowserModule,
-        BrowserAnimationsModule,
         MatToolbarModule,
         MatMenuModule,
         MatSidenavModule,

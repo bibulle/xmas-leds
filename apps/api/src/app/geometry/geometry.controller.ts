@@ -323,7 +323,7 @@ export class GeometryController {
     const maxPasses = 10; // Prevent infinite loops
     const maxSearchDistance = 5; // Maximum distance to search for valid neighbors
 
-    let interpolatedInPass = 0;
+    let interpolatedInPass: number;
     do {
       passCount++;
       interpolatedInPass = 0;

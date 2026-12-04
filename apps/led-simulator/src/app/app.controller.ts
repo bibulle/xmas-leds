@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // leds.controller.ts
-import { Controller, Get, Post, Delete, Query, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
+import { All, Controller, Get, Post, Delete, Query, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
 import { LedsStatus } from '@xmas-leds/api-interfaces';
 
 @Controller()
@@ -42,9 +42,10 @@ export class LedsController {
   }
 
   // Route /strip/change pour changer l'état de la bande de LEDs
-  @Get('/strip/change')
+  // (the API sends a POST, like the ESP32 which accepts any method)
+  @All('/strip/change')
   handleStripChange(): string {
-    return ;
+    return 'OK';
   }
 
   // Route /getStatus pour obtenir l'état actuel de la bande de LEDs
