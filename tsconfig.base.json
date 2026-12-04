@@ -4,7 +4,7 @@
     "rootDir": ".",
     "sourceMap": true,
     "declaration": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "importHelpers": true,
@@ -15,13 +15,11 @@
     "skipDefaultLibCheck": true,
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
-    "baseUrl": ".",
     "paths": {
-      "@xmas-leds/api-interfaces": ["libs/api-interfaces/src/index.ts"]
+      "@xmas-leds/api-interfaces": ["./libs/api-interfaces/src/index.ts"]
     },
     "strict": false,
-    "noUncheckedSideEffectImports": false,
-    "esModuleInterop": false
+    "noUncheckedSideEffectImports": false
   },
   "exclude": ["node_modules", "tmp"]
 }

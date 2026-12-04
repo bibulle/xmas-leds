@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ImageAnimation, LedAnimation, LedAnimOptionType, LedProgram, Point } from '@xmas-leds/api-interfaces';
 import { AnimationService } from '../animation.service';
 
@@ -6,6 +6,7 @@ import { AnimationService } from '../animation.service';
     selector: 'xmas-leds-animation-display',
     templateUrl: './animation-display.component.html',
     styleUrl: './animation-display.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AnimationDisplayComponent implements OnInit {

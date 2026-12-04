@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { WebcamImage, WebcamInitError } from 'ngx-webcam';
 import { Observable } from 'rxjs';
 import { ConfigService } from '../../config.service';
@@ -9,6 +9,7 @@ import { CaptureService } from './capture.service';
     selector: 'xmas-leds-capture',
     templateUrl: './capture.component.html',
     styleUrls: ['./capture.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CaptureComponent {

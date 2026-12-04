@@ -14,7 +14,7 @@ import { Response } from 'express';
 import { createReadStream, createWriteStream, existsSync } from 'fs';
 import { readdir, mkdir, rm } from 'fs/promises';
 import { join } from 'path';
-import * as archiver from 'archiver';
+import archiver from 'archiver';
 import * as unzipper from 'unzipper';
 
 @Controller('admin')

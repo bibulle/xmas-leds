@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Advancement, Config } from '@xmas-leds/api-interfaces';
 import { Image } from 'image-js';
 import { ConfigService } from '../config.service';
@@ -9,6 +9,7 @@ import { AnalyseService } from './analyse.service';
     selector: 'xmas-leds-analyse',
     templateUrl: './analyse.component.html',
     styleUrls: ['./analyse.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AnalyzeComponent implements OnInit {

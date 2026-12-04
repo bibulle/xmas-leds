@@ -1,5 +1,5 @@
  
-import { Component, ElementRef, Input, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, Input, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatSelectChange } from '@angular/material/select';
 import { Color, ImageAnimation, Led, LedAnimOption, LedAnimOptionColor, LedAnimOptionType, LedAnimation, Point } from '@xmas-leds/api-interfaces';
@@ -16,6 +16,7 @@ import { LedAnimationImage } from '../led-animation-image';
     selector: 'xmas-leds-animation-editor',
     templateUrl: './animation-editor.component.html',
     styleUrls: ['./animation-editor.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AnimationEditorComponent implements OnInit {

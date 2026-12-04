@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { LedsStatus } from '@xmas-leds/api-interfaces';
 import { LedsService } from '../leds/leds.service';
 import { AnimationService } from '../animation/animation.service';
@@ -8,6 +8,7 @@ import { StatusService } from './status.service';
     selector: 'xmas-leds-status',
     templateUrl: './status.component.html',
     styleUrls: ['./status.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class StatusComponent implements OnInit {
