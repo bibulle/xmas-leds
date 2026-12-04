@@ -122,7 +122,7 @@ export class AnimationController {
   async uploadAnim(
     @UploadedFile(
       new ParseFilePipe({
-        validators: [new MaxFileSizeValidator({ maxSize: 1024 * 1024 }), new FileTypeValidator({ fileType: 'csv' })],
+        validators: [new MaxFileSizeValidator({ maxSize: 1024 * 1024 }), new FileTypeValidator({ fileType: 'csv', skipMagicNumbersValidation: true })],
       })
     )
     file: Express.Multer.File

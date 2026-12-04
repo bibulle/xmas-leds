@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
+All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
 ### 0.0.1 (2025-12-11)
 
@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file. See [standa
 - Frontend dev proxy: `/api` (the `/api/*` pattern only matched one path level with webpack-dev-server 5).
 - Remove unused Cypress; add `jest-preset-angular` (frontend test target was broken).
 - Node 22 for CI and Docker image, lint step in CI, Docker publish only on push to main.
+- Security updates (#71): Angular 21.2.27 / CLI 21.2.31, NestJS 10 → 11 (Express 5), axios 1.22, ESLint 10, `overrides` for vulnerable transitive deps (ws, websocket-driver, undici, http-proxy-middleware). `npm audit`: 93 → 52 (0 critical, 1 high left, all dev tooling).
+- Remove deprecated `@angular/animations` (unused since Material 20) and `@angular/platform-browser-dynamic`.
+- Replace deprecated `standard-version` with `commit-and-tag-version` (same CLI, same `.versionrc.json`).
+- Animation CSV upload: keep the MIME type check (NestJS 11 `FileTypeValidator` now reads magic numbers, which CSV doesn't have).
+- Simulator: `/strip/change` accepts POST like the ESP32 (was GET only, so `/api/leds/change` failed against the simulator).
 
 ### Features
 

@@ -2,47 +2,48 @@
 
 ## ⚠️ CRITICAL RULES - NEVER BREAK THESE
 
-### 1. NO COMMITS WITHOUT USER TESTING
-**NEVER EVER commit and push code without explicit user approval after local testing.**
+### 1. NOTHING IS "DONE" WITHOUT USER TESTING
+This is a hardware project (LED control, camera, etc.) that MUST be tested on the actual hardware before it is considered done.
 
-This is a hardware project (LED control, camera, etc.) that MUST be tested on the actual hardware before any commit.
+The user tests locally by checking out the PR branch, so a **draft PR** is the way to hand over work.
 
-❌ **FORBIDDEN:**
-- Committing after implementing a feature without user testing
-- Pushing directly after changes
+✅ **ALLOWED without asking** (once build/lint/test pass):
+- Commit on the working branch (never on `main`)
+- Push that branch and open a **draft** PR (or push more commits to an existing draft PR)
+
+❌ **FORBIDDEN without explicit user approval after hardware testing:**
+- Marking a PR "ready for review"
+- Merging a PR, pushing to `main`
 - Assuming code works because it compiles
 
 ✅ **REQUIRED:**
-- Implement the feature/fix
+- Implement the feature/fix, check build/lint/test
+- Push to a draft PR and tell the user what to test
 - Wait for user to test on hardware
-- Only commit after user confirms it works
-- Get explicit user approval before pushing
+- Only mark the PR ready when the user confirms it works
 
 ### 2. User Has Already Reminded Me 5+ Times
 If I commit without testing again, the user will lose trust in my ability to follow instructions.
 
 ## Workflow for Changes
 
-1. **Implement** the requested changes
-2. **Inform** the user the changes are ready
-3. **WAIT** for user to test on their hardware
-4. **ONLY THEN** commit if user approves
-5. Get explicit confirmation before pushing
+1. **Implement** the requested changes (build/lint/test OK)
+2. **Commit and push to a draft PR** (no need to ask)
+3. **Inform** the user what to test
+4. **WAIT** for user to test on their hardware
+5. **ONLY THEN** mark the PR ready, if the user approves
 
 ## Example of Correct Interaction
 
 ```
-Claude: "J'ai implémenté la fonctionnalité X. Les fichiers modifiés sont:
-- file1.ts
-- file2.ts
-
-Voulez-vous tester en local avant que je commit ?"
+Claude: "J'ai implémenté la fonctionnalité X (build/lint/test OK).
+C'est poussé dans la PR brouillon #N. À tester sur l'arbre : ..."
 
 User: *tests on hardware*
 
-User: "Ça marche bien, tu peux commiter"
+User: "Ça marche bien, passe la PR en ready"
 
-Claude: *commits and pushes*
+Claude: *marks the PR ready for review*
 ```
 
 ## Why This Matters
@@ -57,6 +58,7 @@ This is a **physical LED Christmas tree project** with:
 
 ## Reminder to Future Claude
 
-READ THIS FILE EVERY TIME before committing anything in this project.
-Ask yourself: "Has the user tested this on their hardware?"
-If the answer is no, DO NOT COMMIT.
+READ THIS FILE EVERY TIME before changing the state of a PR in this project.
+Draft PR: fine without asking. Ready for review / merge / main:
+ask yourself "Has the user tested this on their hardware and said OK?"
+If the answer is no, DO NOT DO IT.
