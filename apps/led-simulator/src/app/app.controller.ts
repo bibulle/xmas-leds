@@ -1,13 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // leds.controller.ts
 import { All, Controller, Get, Post, Delete, Query, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
-import { LedsStatus } from '@xmas-leds/api-interfaces';
+import { LEDS_EFFECTS, LedsEffect, LedsStatus } from '@xmas-leds/api-interfaces';
 
 @Controller()
 export class LedsController {
   // Pour simuler les états des animations, des LEDs, etc.
   private animations = [
     { type: 'file', name: 'animations/Sparkle_0010.bin', size: '229060' },
+    { type: 'file', name: 'animations/Neige.bin', size: '120000' },
+    { type: 'file', name: 'animations/Arc-en-ciel.bin', size: '98000' },
+    { type: 'file', name: 'animations/Bonbons.bin', size: '150000' },
     { type: 'file', name: 'animations/program.csv', size: '214' },
   ];
   private ledStatus: LedsStatus = {
@@ -20,7 +23,25 @@ export class LedsController {
     totalBytes: 1441792,
     usedBytes: 249856,
     animOn: true,
+    // live mode (firmware #53)
+    mode: 'program',
+    anim: 'Sparkle_0010',
+    file: '',
+    effect: 'rainbow',
+    color: 'FF0000',
+    color2: '000000',
+    speed: 50,
+    brightness: 255,
   };
+
+  private liveState() {
+    const s = this.ledStatus;
+    return { mode: s.mode, on: s.animOn, anim: s.mode === 'effect' ? '' : s.anim, file: s.mode === 'file' ? s.file : '', effect: s.effect, color: s.color, color2: s.color2, speed: s.speed, brightness: s.brightness };
+  }
+
+  private static badRequest(message: string): HttpException {
+    return new HttpException({ error: { code: 400, message } }, HttpStatus.BAD_REQUEST);
+  }
 
   // Route /list pour lister les fichiers d'animations
   @Get('/list')
@@ -51,7 +72,57 @@ export class LedsController {
   // Route /getStatus pour obtenir l'état actuel de la bande de LEDs
   @Get('/getStatus')
   handleGetStatus() {
-    return this.ledStatus;
+    return { ...this.ledStatus, ...this.liveState() };
+  }
+
+  // Live mode routes (same answers as the firmware)
+  @Get('/mode')
+  handleGetMode() {
+    return this.liveState();
+  }
+
+  @Post('/mode')
+  handleSetMode(@Query('m') m: string, @Query('name') name: string) {
+    if (m !== 'program' && m !== 'file' && m !== 'effect') {
+      throw LedsController.badRequest('Bad Request (m should be program, file or effect)');
+    }
+    if (m === 'file') {
+      if (!name) {
+        throw LedsController.badRequest('Bad Request (name needed for m=file)');
+      }
+      const base = name.replace(/^\/?(animations\/)?/, '').replace(/[.](bin|csv)$/, '');
+      if (!this.animations.some((a) => a.name === `animations/${base}.bin`)) {
+        throw new HttpException({ error: { code: 404, message: 'FileNotFound' } }, HttpStatus.NOT_FOUND);
+      }
+      this.ledStatus.file = base;
+      this.ledStatus.anim = base;
+    }
+    this.ledStatus.mode = m;
+    this.ledStatus.animOn = true;
+    return this.liveState();
+  }
+
+  @Post('/effect')
+  handleSetEffect(@Query('name') name: string, @Query('color') color: string, @Query('color2') color2: string, @Query('speed') speed: string) {
+    const isColor = (c: string) => /^#?[0-9a-fA-F]{6}$/.test(c);
+    if (name !== undefined && !LEDS_EFFECTS.includes(name as LedsEffect)) throw LedsController.badRequest('Bad Request (unknown effect)');
+    if (color !== undefined && !isColor(color)) throw LedsController.badRequest('Bad Request (color should be RRGGBB)');
+    if (color2 !== undefined && !isColor(color2)) throw LedsController.badRequest('Bad Request (color2 should be RRGGBB)');
+    if (speed !== undefined && !(+speed >= 1 && +speed <= 100)) throw LedsController.badRequest('Bad Request (speed should be 1-100)');
+    if (name !== undefined) this.ledStatus.effect = name as LedsEffect;
+    if (color !== undefined) this.ledStatus.color = color.replace('#', '').toUpperCase();
+    if (color2 !== undefined) this.ledStatus.color2 = color2.replace('#', '').toUpperCase();
+    if (speed !== undefined) this.ledStatus.speed = +speed;
+    this.ledStatus.mode = 'effect';
+    this.ledStatus.animOn = true;
+    return this.liveState();
+  }
+
+  @Post('/brightness')
+  handleSetBrightness(@Query('v') v: string) {
+    if (v === undefined || !/^\d+$/.test(v) || +v > 255) throw LedsController.badRequest('Bad Request (v should be 0-255)');
+    this.ledStatus.brightness = +v;
+    return this.liveState();
   }
 
   // Route /anim/stop pour arrêter une animation
@@ -104,6 +175,8 @@ export class LedsController {
       throw new HttpException({ error: { code: 404, message: 'FileNotFound' } }, HttpStatus.NOT_FOUND);
     }
     this.ledStatus.animOn = true;
+    this.ledStatus.mode = 'program';
+    this.ledStatus.anim = base;
     return { success: { code: 200, message: `Started ${base}` } };
   }
 

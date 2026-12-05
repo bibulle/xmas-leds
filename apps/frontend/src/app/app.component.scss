@@ -1,7 +1,11 @@
 :host {
   flex-grow: 1;
   margin: 0 1em 1em 1em;
+  min-width: 0;
   display: flex;
+  @media (max-width: 639px) {
+    margin: 0 0 0.5em 0;
+  }
   flex-direction: column;
   .header {
     display: flex;

@@ -6,7 +6,7 @@
   }
   @if (ledStatus && ledStatus.defined) {
     <div class="ok text-secondary-dark">
-      Led connected<span> (free : {{ freeBytes }})</span>
+      <span class="hidden sm:inline">Led connected</span><span class="hidden md:inline"> (free : {{ freeBytes }})</span>
       @if (ledStatus.animOn) {
         <button mat-raised-button color="accent" class="mt-1 mb-2" (click)="stopAnims()">Stop Animations</button>
       }

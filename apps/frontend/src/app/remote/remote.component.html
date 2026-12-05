@@ -1,0 +1,80 @@
+<div class="remote" [class.busy]="busy">
+  @if (status && !treeDefined) {
+    <div class="banner">Aucun sapin configuré (LEDS_IP)</div>
+  } @else if (status && !liveAvailable) {
+    <div class="banner">Le firmware du sapin est trop ancien pour la télécommande : il faut le mettre à jour.</div>
+  }
+
+  <!-- On / off, program, surprise -->
+  <section class="top">
+    <button class="big power" [class.on]="isOn" (click)="togglePower()" [attr.aria-pressed]="isOn">
+      <mat-icon>power_settings_new</mat-icon>
+      <span>{{ isOn ? 'Éteindre' : 'Allumer' }}</span>
+    </button>
+    <button class="big surprise" (click)="surprise()" [disabled]="animations.length === 0">
+      <span class="emoji">🎲</span>
+      <span>Surprise !</span>
+    </button>
+    <button class="big program" [class.active]="isOn && status?.mode === 'program'" (click)="backToProgram()">
+      <mat-icon>autorenew</mat-icon>
+      <span>Automatique</span>
+    </button>
+  </section>
+
+  <!-- Brightness -->
+  <section class="slider-row">
+    <mat-icon>brightness_low</mat-icon>
+    <mat-slider min="5" max="255" step="1" class="grow" aria-label="Luminosité">
+      <input matSliderThumb [value]="brightness" (valueChange)="changeBrightness($event)" />
+    </mat-slider>
+    <mat-icon>brightness_high</mat-icon>
+  </section>
+
+  <!-- Colors -->
+  <h2>Couleurs</h2>
+  <section class="colors">
+    @for (c of colors; track c) {
+      <button class="swatch" [style.background]="css(c)" [class.active]="isColorActive(c)" (click)="chooseColor(c)" [attr.aria-label]="'Couleur ' + c"></button>
+    }
+    <label class="swatch free" aria-label="Autre couleur">
+      <input type="color" [value]="css(color)" (change)="chooseColor($any($event.target).value)" />
+      <mat-icon>palette</mat-icon>
+    </label>
+  </section>
+
+  <!-- Effects computed on the tree -->
+  <h2>Effets</h2>
+  <section class="tiles">
+    @for (e of effects; track e.name) {
+      <button class="tile effect" [class.active]="isEffectActive(e.name)" (click)="playEffect(e)">
+        <div class="preview" [class]="'preview fx-' + e.name" [style.--c]="css(color)"></div>
+        <span class="emoji">{{ e.icon }}</span>
+        <span class="name">{{ e.label }}</span>
+      </button>
+    }
+  </section>
+  @if (currentEffect && currentEffect.name !== 'solid') {
+    <section class="slider-row">
+      <span class="emoji small">🐢</span>
+      <mat-slider min="1" max="100" step="1" class="grow" aria-label="Vitesse">
+        <input matSliderThumb [value]="speed" (valueChange)="changeSpeed($event)" />
+      </mat-slider>
+      <span class="emoji small">🐇</span>
+    </section>
+  }
+
+  <!-- Animations stored on the tree -->
+  <h2>Animations</h2>
+  <section class="tiles">
+    @for (a of animations; track a) {
+      <button class="tile anim" [class.active]="isAnimActive(a)" [style.background]="animGradient(a)" (click)="playAnim(a)">
+        <div class="sparkles"></div>
+        <span class="name">{{ label(a) }}</span>
+      </button>
+    } @empty {
+      <p class="empty">Aucune animation sur le sapin</p>
+    }
+  </section>
+
+  <a class="admin-link" routerLink="/prog">Réglages</a>
+</div>

@@ -148,6 +148,27 @@ export class LedsStatus {
   totalBytes?: number;
   usedBytes?: number;
   animOn? = true;
+  // live mode (firmware #53), absent with an older firmware
+  mode?: LedsMode;
+  on?: boolean;
+  anim?: string; // animation being played (program or file mode)
+  file?: string; // animation played in loop (file mode)
+  effect?: LedsEffect;
+  color?: string; // RRGGBB
+  color2?: string; // RRGGBB
+  speed?: number; // 1-100
+  brightness?: number; // 0-255
+}
+
+export type LedsMode = 'program' | 'file' | 'effect';
+export const LEDS_EFFECTS = ['solid', 'breathing', 'twinkle', 'rainbow', 'chase'] as const;
+export type LedsEffect = (typeof LEDS_EFFECTS)[number];
+
+export interface LedsEffectParams {
+  name?: LedsEffect;
+  color?: string; // RRGGBB
+  color2?: string; // RRGGBB
+  speed?: number; // 1-100
 }
 
 export class savedAnimation {}
