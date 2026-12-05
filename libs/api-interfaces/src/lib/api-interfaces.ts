@@ -12,6 +12,8 @@ export class ApiReturn {
   anim?: LedAnimation;
   images?: ImageAnimation[];
   program?: LedProgram;
+  // the last time the program was sent to the tree
+  lastSend?: ProgramSend;
   preview?: LedAnimPreview;
   // name given by the server to a saved or renamed animation
   name?: string;
@@ -306,6 +308,32 @@ export class LedAnimOptionEmpty extends LedAnimOption {
 export class LedProgram {
   repeat: { [id: string]: number } = {};
   anims: string[] = [];
+}
+
+// power of the leds when the program is sent (the colors are divided by 100 / power)
+export const DEFAULT_SEND_POWER = 15;
+
+export interface ProgramSendStep {
+  label: string;
+  time: string; // ISO date
+  ok: boolean;
+}
+
+// what was sent to the tree the last time (data/last-send.json)
+export interface ProgramSend {
+  date: string; // ISO date
+  ok: boolean;
+  power: number; // %
+  // animations played (repeat > 0), in the order of the program
+  anims: string[];
+  repeat: { [id: string]: number };
+  // date of the file of each animation sent (ms)
+  mtimes: { [id: string]: number };
+  steps: ProgramSendStep[];
+  usedBytes?: number;
+  totalBytes?: number;
+  // computed when read: animations changed (or deleted) on the server since
+  modified?: string[];
 }
 
 export class Notif {

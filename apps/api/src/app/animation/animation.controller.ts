@@ -136,6 +136,7 @@ export class AnimationController {
         if (inProgram && existsSync(this.animationService.programFile)) {
           await this.ledsService.uploadToStrip('program', this.animationService.programFile, false);
         }
+        this.animationService.renameInLastSend(from, name);
       } catch (error) {
         this.logger.warn(`rename on the tree failed: ${LedsService.treeErrorMessage(error)}`);
         warning = `Renommée en ${name} sur le serveur, mais pas sur le sapin (${LedsService.treeErrorMessage(error)}) : renvoie le programme au sapin`;

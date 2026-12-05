@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpException, HttpStatus, Logger, Post } from '@nestjs/common';
-import { ApiReturn, LedProgram } from '@xmas-leds/api-interfaces';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'fs';
+import { ApiReturn, LedProgram, ProgramSend, ProgramSendStep } from '@xmas-leds/api-interfaces';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync, writeSync } from 'fs';
 import 'multer';
 import { tmpdir } from 'os';
 import { basename, join } from 'path';
@@ -35,15 +35,33 @@ export class ProgramController {
       const content = readFileSync(fileName).toString();
       content.split(/\r?\n/).forEach((lineStr) => {
         const lineSplit = lineStr.split(/ /).map((s) => s.trim());
-        if (lineSplit.length > 0) {
+        if (lineSplit[0]) {
           program.anims.push(lineSplit[0]);
           program.repeat[lineSplit[0]] = +lineSplit[1];
         }
       });
 
       // this.logger.debug(JSON.stringify(program));
-      resolve({ program: program });
+      resolve({ program: program, lastSend: this.readLastSend() });
     });
+  }
+
+  // the last send, with the animations changed on the server since
+  private readLastSend(): ProgramSend | undefined {
+    try {
+      if (!existsSync(this.getLastSendFileName())) return undefined;
+      const lastSend = JSON.parse(readFileSync(this.getLastSendFileName()).toString()) as ProgramSend;
+      lastSend.modified = lastSend.anims.filter((a) => this.animMtime(a) !== lastSend.mtimes?.[a]);
+      return lastSend;
+    } catch (error) {
+      this.logger.warn(`Cannot read the last send: ${error}`);
+      return undefined;
+    }
+  }
+
+  private animMtime(anim: string): number | undefined {
+    const fileName = this.animationService.getFileName(anim);
+    return existsSync(fileName) ? statSync(fileName).mtimeMs : undefined;
   }
 
   // ====================================
@@ -76,19 +94,33 @@ export class ProgramController {
   // route to send program files to the tree
   // ====================================
   @Post('/sendToTree')
-  async sendToTree(@Body('program') program: LedProgram, @Body('divisor') divisor: number): Promise<ApiReturn> {
+  async sendToTree(@Body('program') program: LedProgram, @Body('power') power?: number, @Body('divisor') divisor?: number): Promise<ApiReturn> {
+    // power in % (the colors are divided by 100 / power), divisor: former clients
+    if (!(power > 0)) {
+      power = divisor > 0 ? Math.round(100 / divisor) : 100;
+    }
+    power = Math.min(100, power);
     if (this.ledsService.transferring) {
       throw new HttpException('Un programme est déjà en cours d\'envoi au sapin', HttpStatus.CONFLICT);
     }
     // the status check pauses meanwhile (the ESP32 handles one request at a time)
-    return this.ledsService.duringTransfer(() => this.doSendToTree(program, divisor));
+    return this.ledsService.duringTransfer(() => this.doSendToTree(program, power));
   }
 
   // The tree is never left without a program (#35): nothing is deleted first,
   // only the animations the new program does not use, and the program is sent last.
   // (the firmware skips an animation of the program that is missing)
-  private async doSendToTree(program: LedProgram, divisor: number): Promise<ApiReturn> {
-    const anims = program.anims.filter((a) => program.repeat[a] !== 0);
+  private async doSendToTree(program: LedProgram, power: number): Promise<ApiReturn> {
+    const divisor = 100 / power;
+    const anims = program.anims.filter((a) => program.repeat[a] > 0);
+    // what is kept in data/last-send.json, shown on the Programme page
+    const report: ProgramSend = { date: new Date().toISOString(), ok: false, power, anims, repeat: {}, mtimes: {}, steps: [] };
+    anims.forEach((a) => {
+      report.repeat[a] = program.repeat[a];
+      report.mtimes[a] = this.animMtime(a);
+    });
+    const done = (label: string, ok = true) => report.steps.push({ label, time: new Date().toISOString(), ok } as ProgramSendStep);
+
     const total = anims.length + 4;
     let stepIndex = 0;
     let step = '';
@@ -115,15 +147,29 @@ export class ProgramController {
           if (error?.response?.status !== 404) throw error;
         }
       }
+      done(`Animations inutilisées supprimées (${unused.length})`);
 
       for (const [i, anim] of anims.entries()) {
         progress(`Envoi de ${anim} (${i + 1}/${anims.length})`);
         const binaryPath = await this.convertCSVToBinary(this.animationService.getFileName(anim), divisor);
         await this.ledsService.uploadToStrip(anim, binaryPath, true);
       }
+      done(anims.length > 1 ? `${anims.length} animations envoyées` : `${anims.length} animation envoyée`);
 
       progress('Envoi du programme');
       await this.ledsService.uploadToStrip(basename(this.getFileName(), '.csv'), this.getFileName(), false);
+      done('Programme envoyé');
+      report.ok = true;
+
+      // the space used on the tree (not an error if it does not answer)
+      try {
+        const status = await this.ledsService.getStatus();
+        report.usedBytes = status.usedBytes;
+        report.totalBytes = status.totalBytes;
+      } catch {
+        // nothing
+      }
+      this.saveLastSend(report);
 
       this.progressGateway.sendProgress(100, 'Programme envoyé');
       this.logger.log(`Program sent to the tree (${anims.length} animations, ${unused.length} deleted)`);
@@ -132,6 +178,8 @@ export class ProgramController {
       // the progress bar is closed, the message says which step failed and why
       this.progressGateway.sendProgress(100, '');
       const message = `${step} : échec (${LedsService.treeErrorMessage(error)})`;
+      done(message, false);
+      this.saveLastSend(report);
       this.logger.error(`Error sending program to tree: ${message}`);
       throw new HttpException(message, HttpStatus.BAD_GATEWAY);
     }
@@ -399,5 +447,18 @@ export class ProgramController {
   // method to get filename in the backend from an ani name
   getFileName(): string {
     return `data/program.csv`;
+  }
+
+  getLastSendFileName(): string {
+    return this.animationService.lastSendFile;
+  }
+
+  private saveLastSend(report: ProgramSend) {
+    try {
+      mkdirSync('data', { recursive: true });
+      writeFileSync(this.getLastSendFileName(), JSON.stringify(report, null, 2));
+    } catch (error) {
+      this.logger.warn(`Cannot save the last send: ${error}`);
+    }
   }
 }

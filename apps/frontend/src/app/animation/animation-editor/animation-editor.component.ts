@@ -17,7 +17,7 @@ interface LibraryGroup {
 }
 
 // readable names of the generators and of their options (the option names are stored in the files: not renamed)
-const GENERATOR_LABELS: Record<string, string> = { Vertical: 'Vertical', Sparkle: 'Étincelles', Image: 'Image' };
+export const GENERATOR_LABELS: Record<string, string> = { Vertical: 'Vertical', Sparkle: 'Étincelles', Image: 'Image' };
 const GENERATOR_HINTS: Record<string, string> = {
   Vertical: 'Des traînées qui montent en tournant autour du sapin',
   Sparkle: 'Des étincelles sur un fond de couleurs',
