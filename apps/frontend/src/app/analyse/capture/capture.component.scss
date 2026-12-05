@@ -28,4 +28,12 @@
   padding: 24px 16px;
   color: var(--xl-danger);
   text-align: center;
+  line-height: 1.5;
+  p {
+    margin: 0 0 8px;
+  }
+  code {
+    color: var(--xl-text);
+    overflow-wrap: anywhere;
+  }
 }

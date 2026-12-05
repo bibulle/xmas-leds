@@ -13,7 +13,13 @@
       (initError)="handleInitError($event)"
     ></webcam>
   }
-  @if (errors.length > 0) {
-    <p class="error">Caméra indisponible : {{ errors[errors.length - 1].message }}</p>
+  @if (!secure) {
+    <div class="error">
+      <p><strong>Le navigateur bloque la caméra sur cette adresse</strong> ({{ origin }}) : il ne la donne qu'aux pages en https ou en http://localhost.</p>
+      <p>Solutions : ouvrir la page en http://localhost sur l'ordinateur où tourne le serveur, la servir en https, ou, dans Chrome, ajouter {{ origin }} à
+        <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> puis relancer Chrome.</p>
+    </div>
+  } @else if (errors.length > 0) {
+    <p class="error">{{ errorMessage }}</p>
   }
 </div>
