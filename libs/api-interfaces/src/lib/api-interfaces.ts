@@ -12,6 +12,7 @@ export class ApiReturn {
   anim?: LedAnimation;
   images?: ImageAnimation[];
   program?: LedProgram;
+  preview?: LedAnimPreview;
   // id_token?: string;
   // version?: Version;
   // user?: UserAPI;
@@ -163,6 +164,14 @@ export class LedsStatus {
 export type LedsMode = 'program' | 'file' | 'effect';
 export const LEDS_EFFECTS = ['solid', 'breathing', 'twinkle', 'rainbow', 'chase'] as const;
 export type LedsEffect = (typeof LEDS_EFFECTS)[number];
+
+// Light preview of an animation for the remote: the whole strip every frameMs,
+// each frame is the base64 of the RGB bytes of the leds (normalized brightness)
+export interface LedAnimPreview {
+  frameMs: number;
+  leds: number;
+  frames: string[];
+}
 
 export interface LedsEffectParams {
   name?: LedsEffect;

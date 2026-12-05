@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@
 import { MatIcon } from '@angular/material/icon';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
 import { RouterLink } from '@angular/router';
-import { LedsEffect, LedsStatus } from '@xmas-leds/api-interfaces';
+import { LedsEffect, LedsStatus, Point } from '@xmas-leds/api-interfaces';
 import { Subscription } from 'rxjs';
 import { LedsService } from '../leds/leds.service';
 import { StatusService } from '../status/status.service';
 import { RemoteService } from './remote.service';
+import { AnimPreviewComponent } from './anim-preview.component';
 
 interface EffectTile {
   name: LedsEffect;
@@ -23,7 +24,7 @@ interface EffectTile {
   templateUrl: './remote.component.html',
   styleUrl: './remote.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MatIcon, MatSlider, MatSliderThumb, RouterLink],
+  imports: [MatIcon, MatSlider, MatSliderThumb, RouterLink, AnimPreviewComponent],
 })
 export class RemoteComponent implements OnInit, OnDestroy {
   private remoteService = inject(RemoteService);
@@ -42,6 +43,7 @@ export class RemoteComponent implements OnInit, OnDestroy {
 
   status: LedsStatus | undefined;
   animations: string[] = [];
+  points: Point[] = [];
   busy = false;
   // slider values (not overwritten by the status while the user moves them)
   brightness = 255;
@@ -52,6 +54,7 @@ export class RemoteComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.subscription = this.statusService.onStatus().subscribe((status) => this.setStatus(status));
     this.remoteService.getState().then((status) => this.setStatus(status));
+    this.remoteService.getPoints().then((points) => (this.points = points));
     this.loadAnimations();
   }
 

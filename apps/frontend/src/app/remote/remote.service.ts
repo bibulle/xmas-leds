@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { ApiReturn, LedsEffectParams, LedsStatus } from '@xmas-leds/api-interfaces';
+import { ApiReturn, LedAnimPreview, LedsEffectParams, LedsStatus, Point } from '@xmas-leds/api-interfaces';
 import { lastValueFrom, Observable } from 'rxjs';
 import { NotificationService } from '../notification/notification.service';
 
@@ -16,6 +16,23 @@ export class RemoteService {
 
   getState(): Promise<LedsStatus | undefined> {
     return this.call(this.httpClient.get<ApiReturn>('/api/remote/state'));
+  }
+
+  // silent: no capture or no backend file only means no preview
+  async getPoints(): Promise<Point[]> {
+    try {
+      return (await lastValueFrom(this.httpClient.get<ApiReturn>('/api/getPointsJson'))).points ?? [];
+    } catch {
+      return [];
+    }
+  }
+
+  async getPreview(name: string): Promise<LedAnimPreview | undefined> {
+    try {
+      return (await lastValueFrom(this.httpClient.get<ApiReturn>(`/api/remote/preview/${encodeURIComponent(name)}`))).preview;
+    } catch {
+      return undefined;
+    }
   }
 
   playAnim(name: string) {

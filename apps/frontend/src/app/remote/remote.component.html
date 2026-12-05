@@ -69,6 +69,7 @@
     @for (a of animations; track a) {
       <button class="tile anim" [class.active]="isAnimActive(a)" [style.background]="animGradient(a)" (click)="playAnim(a)">
         <div class="sparkles"></div>
+        <xmas-leds-anim-preview [name]="a" [points]="points"></xmas-leds-anim-preview>
         <span class="name">{{ label(a) }}</span>
       </button>
     } @empty {
