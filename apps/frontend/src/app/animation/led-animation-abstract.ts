@@ -3,6 +3,8 @@ import { AnimationService } from './animation.service';
 
 export abstract class LedAnimationAbstract implements LedAnimation {
   titre = '';
+  // generator (one of ANIM_TYPES), set by the subclasses; undefined for an uploaded animation
+  type?: string;
   existOnBackend = false;
   existOnTree = false;
   lines: Line[] = [];
@@ -79,8 +81,8 @@ export abstract class LedAnimationAbstract implements LedAnimation {
   /**
    * Save the animation to the backend
    */
-  saveFileToBackend() {
-    this.animationService.saveFileToBackend(this);
+  saveFileToBackend(name?: string) {
+    return this.animationService.saveFileToBackend(this, name);
   }
   /**
    * Delete the animation from the backend

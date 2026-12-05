@@ -14,13 +14,27 @@
     <button mat-raised-button class="mr-4" (click)="selectedAnim?.mimicToTree && selectedAnim?.mimicToTree()" [disabled]="!selectedAnim?.optionsChanged || selectedAnim?.optionsChanged()">
       <i class="fa-solid fa-lightbulb" title="Mimic on tree"></i>
     </button>
-    <button mat-raised-button class="mr-4" (click)="selectedAnim?.saveFileToBackend && selectedAnim?.saveFileToBackend()" [disabled]="!selectedAnim?.optionsChanged || selectedAnim?.optionsChanged()">
+    <button mat-raised-button class="mr-4" (click)="save()" [disabled]="!selectedAnim?.optionsChanged || selectedAnim?.optionsChanged()">
       <i class="fa-solid fa-floppy-disk" title="Save to server"></i>
     </button>
     <button mat-raised-button class="" (click)="selectedAnim?.deleteFileFromBackend && selectedAnim?.deleteFileFromBackend()" [disabled]="!selectedAnim?.existOnBackend">
       <i class="fa-solid fa-trash" title="Delete from server"></i>
     </button>
   </div>
+  @if (selectedAnim) {
+    <mat-form-field subscriptSizing="dynamic" class="pb-4">
+      <mat-label>Nom</mat-label>
+      <input matInput [(ngModel)]="animName" [maxlength]="nameMax" [placeholder]="selectedAnim.type ? selectedAnim.type + '_000…' : ''" (keyup.enter)="canRename && rename()" />
+      @if (nameHint) {
+        <mat-hint>{{ nameHint }}</mat-hint>
+      }
+    </mat-form-field>
+    <div class="flex items-center pb-6">
+      <button mat-raised-button (click)="rename()" [disabled]="!canRename">
+        <i class="fa-solid fa-pen" title="Rename"></i> Renommer
+      </button>
+    </div>
+  }
   @for (option of selectedAnim?.options; track option.name) {
     @if (option.type === 0) {
       <mat-form-field class="">

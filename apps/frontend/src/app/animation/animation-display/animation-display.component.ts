@@ -1,5 +1,5 @@
 import { Component, Input, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { ImageAnimation, LedAnimation, LedAnimOptionType, LedProgram, Point } from '@xmas-leds/api-interfaces';
+import { ANIM_TYPES, ImageAnimation, LedAnimation, LedAnimOptionType, LedProgram, Point } from '@xmas-leds/api-interfaces';
 import { AnimationService } from '../animation.service';
 import { MatAccordion, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelDescription, MatExpansionPanelActionRow } from '@angular/material/expansion';
 import { MatIcon } from '@angular/material/icon';
@@ -51,7 +51,7 @@ export class AnimationDisplayComponent implements OnInit {
     this.animationService.getAnimationsList().then((anims) => {
       // console.log("backend : "+anims);
 
-      // remove not existing and base animations (keep only calculated ones with _XXXX suffix)
+      // remove not existing animations
       this.animations = this.animations.filter((anim) => {
         return anims.find((a) => a === anim.titre) && this.isCalculatedAnim(anim.titre);
       });
@@ -59,7 +59,7 @@ export class AnimationDisplayComponent implements OnInit {
         return anims.find((a) => a === name) && this.isCalculatedAnim(name);
       });
 
-      // add new one (only calculated animations with _XXXX suffix)
+      // add new one
       anims
         .filter((name) => this.isCalculatedAnim(name))
         .forEach((name) => {
@@ -105,9 +105,10 @@ export class AnimationDisplayComponent implements OnInit {
     return this.animations.find((a) => a.titre === name);
   }
 
-  // Vérifie si l'animation est une animation calculée (avec suffixe _XXXX)
+  // a saved animation can be in the program, whatever its name (it can be chosen);
+  // only the bare names of the generators are left out
   isCalculatedAnim(name: string): boolean {
-    return /_\d{4}$/.test(name);
+    return !!name && !ANIM_TYPES.includes(name);
   }
   getAnimDuration(name: string): number | undefined {
     return this.getAnim(name)?.options.find((o) => o.name.toLowerCase() === 'duration')?.valueN;

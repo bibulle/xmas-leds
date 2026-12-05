@@ -108,13 +108,14 @@ export class AnimationService {
     }
   }
 
-  saveFileToBackend(anim: LedAnimation): Promise<string> {
+  // name: the name chosen by the user (cleaned by the server, a version number is added if it is taken)
+  saveFileToBackend(anim: LedAnimation, name?: string): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       // create body with only useful attribut
       const options = anim.options.map((o) => {
         return { name: o.name, valueN: o.valueN, valueS: o.valueS, valueI: o.valueI };
       });
-      const body = JSON.stringify({ anim: { titre: anim.titre, lines: anim.lines, options: options } });
+      const body = JSON.stringify({ anim: { titre: name?.trim() || anim.titre, type: anim.type, lines: anim.lines, options: options } });
       // console.log(body);
 
       this.httpClient
@@ -127,9 +128,9 @@ export class AnimationService {
         .subscribe({
           next: (data) => {
             if (data && data.ok) {
-              this.notificationService.launchNotif_OK(data.ok);
+              this.notificationService.launchNotif_OK(data.name ? `Enregistrée sous ${data.name}` : data.ok);
               this.animationsListNeedRefresh.next(true);
-              resolve(data.ok);
+              resolve(data.name ?? data.ok);
             } else {
               this.notificationService.launchNotif_ERROR('Cannot save file');
               console.error(data);
@@ -289,11 +290,12 @@ export class AnimationService {
           // console.log(data);
           if (data && data.anim) {
             let newAnim = data.anim;
-            if (data.anim.titre.startsWith('Vertical_')) {
+            // the generator is given by the server (it is in the file, the name can be anything)
+            if (data.anim.type === 'Vertical') {
               newAnim = new LedAnimationVertical(data.anim.titre, this);
-            } else if (data.anim.titre.startsWith('Sparkle_')) {
+            } else if (data.anim.type === 'Sparkle') {
               newAnim = new LedAnimationSparkle(data.anim.titre, this);
-            } else if (data.anim.titre.startsWith('Image_')) {
+            } else if (data.anim.type === 'Image') {
               newAnim = new LedAnimationImage(data.anim.titre, this);
             }
             newAnim.lines = data.anim.lines;
@@ -319,17 +321,34 @@ export class AnimationService {
     });
   }
 
+  // the generators first (new animation), then the saved animations by name
   sortAnimations(animations: LedAnimation[]) {
     animations.sort((a, b) => {
-      if (a.titre.match(/_[0-9]*$/) && b.titre.match(/_[0-9]*$/)) {
-        return a.titre.localeCompare(b.titre);
-      } else if (a.titre.match(/_[0-9]*$/)) {
-        return 1;
-      } else if (b.titre.match(/_[0-9]*$/)) {
-        return -1;
-      } else {
-        return a.titre.localeCompare(b.titre);
+      if (a.existOnBackend !== b.existOnBackend) {
+        return a.existOnBackend ? 1 : -1;
       }
+      return a.titre.localeCompare(b.titre);
+    });
+  }
+
+  // rename a saved animation (on the server, in the program and on the tree)
+  renameAnimation(from: string, to: string): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+      this.httpClient.post<ApiReturn>(`/api/anim/rename`, { from, to }).subscribe({
+        next: (data) => {
+          if (data?.warning) {
+            this.notificationService.launchNotif_WARN(data.warning);
+          } else {
+            this.notificationService.launchNotif_OK(`Renommée en ${data.name}`);
+          }
+          this.animationsListNeedRefresh.next(true);
+          resolve(data.name ?? to);
+        },
+        error: (error) => {
+          this.notificationService.launchNotif_ERROR(error);
+          reject(error);
+        },
+      });
     });
   }
 }

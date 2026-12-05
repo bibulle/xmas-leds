@@ -3,6 +3,7 @@ import { Color, Led, LedAnimOption, LedAnimOptionColor, LedAnimOptionNum, Point 
 import { LedAnimationAbstract } from './led-animation-abstract';
 
 export class LedAnimationSparkle extends LedAnimationAbstract {
+  override type = 'Sparkle';
   tails: Led[][] = [];
 
   override options: LedAnimOption[] = [
