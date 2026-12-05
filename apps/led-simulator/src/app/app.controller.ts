@@ -3,7 +3,7 @@
 import { All, Controller, Get, Post, Delete, Query, HttpException, HttpStatus, NotFoundException, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import 'multer';
-import { LEDS_EFFECTS, LedsEffect, LedsStatus, SERVER_URL_PATTERN } from '@xmas-leds/api-interfaces';
+import { LEDS_EFFECTS, LedsEffect, LedsStatus, SERVER_URL_PATTERN, activeSlot, scheduleFromTree } from '@xmas-leds/api-interfaces';
 
 @Controller()
 export class LedsController {
@@ -39,7 +39,43 @@ export class LedsController {
     server: '',
   };
 
+  // planning (#98): slots as the tree keeps them, applied when the planned state changes (like the firmware)
+  private schedule = '';
+  private scheduleOn = false;
+  private lastPlanned = -2;
+
+  private applySchedule() {
+    if (!this.scheduleOn) return;
+    const now = new Date();
+    const planned = activeSlot(scheduleFromTree(this.schedule), now.getHours() * 60 + now.getMinutes());
+    if (planned === this.lastPlanned) return;
+    this.lastPlanned = planned;
+    if (planned < 0) {
+      this.ledStatus.animOn = false;
+    } else {
+      this.ledStatus.animOn = true;
+      this.ledStatus.brightness = Math.round((255 * scheduleFromTree(this.schedule)[planned].brightness) / 100);
+    }
+  }
+
+  private scheduleFields() {
+    const now = new Date();
+    return { schedule: this.schedule, scheduleOn: this.scheduleOn, timeOk: true, time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` };
+  }
+
+  @Post('/schedule')
+  handleSetSchedule(@Query('on') on: string, @Query('slots') slots: string) {
+    const slot = /^([01]\d|2[0-4])[0-5]\d-([01]\d|2[0-4])[0-5]\d-\d{1,3}$/;
+    const items = (slots ?? '').split(';').filter(Boolean);
+    if (items.length > 8 || !items.every((i) => slot.test(i))) throw LedsController.badRequest('Bad Request (slots should be HHMM-HHMM-BBB;...)');
+    this.schedule = items.join(';');
+    this.scheduleOn = on === '1' || on === 'true';
+    this.lastPlanned = -2;
+    return { ...this.liveState(), ...this.scheduleFields() };
+  }
+
   private liveState() {
+    this.applySchedule();
     const s = this.ledStatus;
     return { mode: s.mode, on: s.animOn, anim: s.mode === 'effect' ? '' : s.anim, file: s.mode === 'file' ? s.file : '', effect: s.effect, color: s.color, color2: s.color2, speed: s.speed, brightness: s.brightness, server: s.server };
   }
@@ -77,7 +113,7 @@ export class LedsController {
   // Route /getStatus pour obtenir l'état actuel de la bande de LEDs
   @Get('/getStatus')
   handleGetStatus() {
-    return { ...this.ledStatus, ...this.liveState() };
+    return { ...this.ledStatus, ...this.liveState(), ...this.scheduleFields() };
   }
 
   // Live mode routes (same answers as the firmware)

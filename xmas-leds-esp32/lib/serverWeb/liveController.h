@@ -5,5 +5,6 @@ void handleGetMode();
 void handleSetMode();
 void handleSetEffect();
 void handleSetBrightness();
+void handleSetSchedule();
 
 #endif

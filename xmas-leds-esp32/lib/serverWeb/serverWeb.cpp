@@ -10,6 +10,7 @@
 #include "remotePage.h"
 #include "live.h"
 #include "serverUrl.h"
+#include "schedule.h"
 
 WebServer server(80);
 File fsUploadFile;
@@ -59,6 +60,8 @@ void initServerWeb() {
     server.on("/mode", HTTP_POST, handleSetMode);
     server.on("/effect", handleSetEffect);
     server.on("/brightness", handleSetBrightness);
+    // time slots of the tree (#98)
+    server.on("/schedule", handleSetSchedule);
     // address of the server, for the link of the tree page to the full remote (#87)
     server.on("/server", handleSetServerUrl);
     // minimal remote control (#52), also usable when the server is off
@@ -103,6 +106,7 @@ void handleGetStatus()
   payload += ",";
   payload += live_statusFields();
   payload += serverUrl_statusField();
+  payload += schedule_statusFields();
   payload += "}";
   server.send(200, "text/json", payload);
 }

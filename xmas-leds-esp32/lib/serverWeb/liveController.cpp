@@ -6,6 +6,7 @@
 #include "responseUtils.h"
 #include "serverWeb.h"
 #include "serverUrl.h"
+#include "schedule.h"
 
 // Every route answers with the current state: {"mode":"effect","on":true,...}
 static void sendState()
@@ -109,4 +110,18 @@ void handleSetBrightness()
   }
   live_setBrightness((uint8_t)value);
   sendState();
+}
+
+// POST /schedule?on=1|0&slots=0700-0900-102;1700-2200-255 (#98)
+void handleSetSchedule()
+{
+  if (!checkPost())
+    return;
+  bool on = server.arg("on") == "1" || server.arg("on").equalsIgnoreCase("true");
+  if (!schedule_set(on, server.arg("slots")))
+  {
+    sendErrorResponse(&server, 400, "Bad Request (slots should be HHMM-HHMM-BBB;...)");
+    return;
+  }
+  server.send(200, "application/json", "{" + live_statusFields() + schedule_statusFields() + "}");
 }

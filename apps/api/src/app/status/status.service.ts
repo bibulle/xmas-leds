@@ -42,6 +42,13 @@ export class StatusService {
           .then(() => this.logger.log(`Server address given to the tree: ${this.ledsService.serverUrl}`))
           .catch((e) => this.logger.warn(`Cannot give the server address to the tree: ${e?.message ?? e}`));
       }
+      // the tree does not have the saved planning (#98)
+      if (this.ledsService.scheduleDiffers(status)) {
+        await this.ledsService
+          .sendScheduleToTree()
+          .then(() => this.logger.log('Planning given to the tree'))
+          .catch((e) => this.logger.warn(`Cannot give the planning to the tree: ${e?.message ?? e}`));
+      }
     } catch (error) {
       // tree off, busy or bad WiFi: not an application error, the pages show "Led not connected"
       if (this.reachable) {

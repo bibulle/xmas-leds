@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { LedSchedule } from './schedule';
 import { Image } from 'image-js';
 
 /**
@@ -19,6 +20,8 @@ export class ApiReturn {
   name?: string;
   // the action is done but something went wrong on the side (e.g. the tree did not answer)
   warning?: string;
+  // planning saved on the server (#98)
+  schedule?: LedSchedule;
   // id_token?: string;
   // version?: Version;
   // user?: UserAPI;
@@ -166,6 +169,11 @@ export class LedsStatus {
   speed?: number; // 1-100
   brightness?: number; // 0-255
   server?: string; // address of the server known by the tree (its page links to the full remote), absent with an older firmware
+  // planning (#98), absent with an older firmware
+  schedule?: string; // slots known by the tree: "0700-0900-102;1700-2200-255"
+  scheduleOn?: boolean; // the tree follows them
+  timeOk?: boolean; // the clock of the tree is set (NTP)
+  time?: string; // time of the tree, "HH:MM"
 }
 
 // address of the web interface given to the tree: http(s)://host[:port][/path]

@@ -1,0 +1,137 @@
+:host {
+  display: block;
+}
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+h2 {
+  margin: 0;
+}
+.head,
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--xl-muted);
+}
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  input {
+    accent-color: var(--xl-accent);
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.frieze {
+  position: relative;
+  height: 22px;
+  margin-top: 4px;
+  border-radius: 6px;
+  background: var(--xl-surface-2);
+  overflow: hidden;
+  &.off .slot {
+    filter: grayscale(1);
+  }
+}
+.slot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--xl-accent);
+}
+.now {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--xl-text);
+}
+.scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -6px;
+  font-size: 11px;
+  color: var(--xl-muted);
+}
+
+.slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+}
+input[type='time'] {
+  font: inherit;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--xl-border-strong);
+  background: var(--xl-bg);
+  color: var(--xl-text);
+  color-scheme: dark;
+}
+.to,
+.pct {
+  color: var(--xl-muted);
+  font-size: 13px;
+}
+.pct {
+  width: 48px;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bright {
+  flex: 1 1 110px;
+}
+.del,
+.add {
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  color: var(--xl-muted);
+}
+.del {
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  border-radius: 8px;
+  &:hover {
+    color: var(--xl-danger);
+  }
+}
+.add {
+  align-self: flex-start;
+  padding: 4px 0;
+  color: var(--xl-accent);
+}
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--xl-danger);
+}
+.state {
+  flex: 1 1 180px;
+}
