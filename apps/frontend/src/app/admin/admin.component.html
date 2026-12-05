@@ -1,147 +1,85 @@
-<div class="admin-container">
-  <h1>Réglages</h1>
+<div class="page">
+  <header class="head">
+    <h1>Réglages</h1>
+    <p>L'état du sapin, les sauvegardes et le partage de la télécommande.</p>
+  </header>
 
-  <div class="admin-content">
-    <xmas-leds-remote-qr></xmas-leds-remote-qr>
-
-    <!-- Export Section -->
-    <mat-card class="admin-card">
-      <mat-card-header>
-        <mat-card-title>
-          <mat-icon>download</mat-icon>
-          Exporter les données
-        </mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>
-          Télécharger toutes les données importantes du système (arbre, animations, images, programme)
-          dans un fichier ZIP pour backup ou debug en local.
-        </p>
-        <mat-list>
-          <mat-list-item>
-            <mat-icon matListItemIcon>check_circle</mat-icon>
-            <span matListItemTitle>Positions LED (xmas-tree-leds.csv)</span>
-          </mat-list-item>
-          <mat-list-item>
-            <mat-icon matListItemIcon>check_circle</mat-icon>
-            <span matListItemTitle>Animations (*.csv)</span>
-          </mat-list-item>
-          <mat-list-item>
-            <mat-icon matListItemIcon>check_circle</mat-icon>
-            <span matListItemTitle>Images d'animation (*.json)</span>
-          </mat-list-item>
-          <mat-list-item>
-            <mat-icon matListItemIcon>check_circle</mat-icon>
-            <span matListItemTitle>Programme (program.csv)</span>
-          </mat-list-item>
-          <mat-list-item>
-            <mat-icon matListItemIcon>check_circle</mat-icon>
-            <span matListItemTitle>Images capturées (arbre/*.jpg)</span>
-          </mat-list-item>
-        </mat-list>
-
-        @if (downloading) {
-          <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  <div class="grid">
+    <section class="xl-card" aria-label="État du sapin">
+      <div class="card-head">
+        <h2>Le sapin</h2>
+        <span class="state" [class.on]="online"><span class="dot"></span>{{ stateLabel }}</span>
+      </div>
+      <dl class="facts">
+        @for (f of facts; track f.k) {
+          <div>
+            <dt>{{ f.k }}</dt>
+            <dd>{{ f.v }}</dd>
+          </div>
         }
-      </mat-card-content>
-      <mat-card-actions>
-        <button
-          mat-raised-button
-          color="primary"
-          (click)="downloadAllData()"
-          [disabled]="downloading || uploading"
-          >
-          <mat-icon>file_download</mat-icon>
-          Télécharger tout
-        </button>
-      </mat-card-actions>
-    </mat-card>
-
-    <!-- Import Section -->
-    <mat-card class="admin-card">
-      <mat-card-header>
-        <mat-card-title>
-          <mat-icon>upload</mat-icon>
-          Importer les données
-        </mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>
-          Restaurer les données depuis un fichier ZIP exporté précédemment.
-          <strong>Attention :</strong> cela remplacera les données existantes.
-        </p>
-
-        @if (uploading) {
-          <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-        }
-      </mat-card-content>
-      <mat-card-actions>
-        <input
-          type="file"
-          #fileInput
-          accept=".zip"
-          (change)="onFileSelected($event)"
-          style="display: none"
-          />
-        <button
-          mat-raised-button
-          color="accent"
-          (click)="fileInput.click()"
-          [disabled]="uploading || downloading"
-          >
-          <mat-icon>file_upload</mat-icon>
-          Choisir un fichier ZIP
-        </button>
-      </mat-card-actions>
-    </mat-card>
-
-    <!-- Individual File Upload Section -->
-    <mat-card class="admin-card">
-      <mat-card-header>
-        <mat-card-title>
-          <mat-icon>insert_drive_file</mat-icon>
-          Importer un fichier
-        </mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>
-          Importer un fichier précis (positions LED, animation, image, etc.).
-        </p>
-
-        <div class="file-type-list">
-          @for (fileType of fileTypes; track fileType) {
-            <div class="file-type-item">
-              <input
-                type="file"
-                #individualFileInput
-                [accept]="fileType.accept"
-                (change)="onIndividualFileSelected($event, fileType.value)"
-                style="display: none"
-                />
-              <button
-                mat-stroked-button
-                color="primary"
-                (click)="individualFileInput.click()"
-                [disabled]="uploadingIndividual || uploading || downloading"
-                class="file-type-button"
-                >
-                <mat-icon>{{
-                  fileType.value === 'led-positions' ? 'location_on' :
-                  fileType.value === 'program' ? 'play_circle' :
-                  fileType.value === 'animation' ? 'animation' :
-                  fileType.value === 'image' ? 'image' :
-                  'photo_camera'
-                }}</mat-icon>
-                {{ fileType.label }}
-              </button>
-            </div>
-          }
+      </dl>
+      @if (space) {
+        <div class="space">
+          <div class="space-row">
+            <span>Espace des animations</span>
+            <span>{{ space.used }} Mo sur {{ space.total }} Mo</span>
+          </div>
+          <div class="track"><div [style.width.%]="space.percent"></div></div>
         </div>
-
-        @if (uploadingIndividual) {
-          <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+      }
+      <div class="actions">
+        @if (treePage) {
+          <a class="xl-btn" [href]="treePage" target="_blank" rel="noopener">Ouvrir la page du sapin</a>
         }
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </section>
+
+    <xmas-leds-remote-qr class="xl-card"></xmas-leds-remote-qr>
+
+    <section class="xl-card" aria-label="Sauvegardes">
+      <h2>Sauvegardes</h2>
+      <p class="text">Tout le projet dans un seul fichier ZIP : positions des LED, animations, images, programme et photos de calibration.</p>
+      <div class="line">
+        <span>Dernière sauvegarde</span>
+        <span>{{ lastBackupLabel }}</span>
+      </div>
+      <div class="actions">
+        <button class="xl-btn primary" (click)="downloadAllData()" [disabled]="downloading || uploading">
+          {{ downloading ? 'Préparation…' : 'Télécharger une sauvegarde' }}
+        </button>
+        <input type="file" #fileInput accept=".zip" (change)="onFileSelected($event)" hidden />
+        <button class="xl-btn" (click)="fileInput.click()" [disabled]="uploading || downloading">
+          {{ uploading ? 'Restauration…' : 'Restaurer…' }}
+        </button>
+      </div>
+    </section>
+
+    <section class="xl-card" aria-label="Avancé">
+      <h2>Avancé</h2>
+      <button class="row" [attr.aria-expanded]="showImport" (click)="showImport = !showImport">
+        <span>Importer un fichier</span>
+        <span class="hint">positions, animation, image… {{ showImport ? '−' : '+' }}</span>
+      </button>
+      @if (showImport) {
+        <div class="imports">
+          @for (fileType of fileTypes; track fileType.value) {
+            <input type="file" #individualFileInput [accept]="fileType.accept" (change)="onIndividualFileSelected($event, fileType.value)" hidden />
+            <button class="row sub" (click)="individualFileInput.click()" [disabled]="uploadingIndividual || uploading || downloading">
+              <span>{{ fileType.label }}</span>
+              <span class="hint">{{ fileType.hint }}</span>
+            </button>
+          }
+          <p class="note">Le fichier remplace celui du même nom sur le serveur.</p>
+        </div>
+      }
+      <div class="row static">
+        <span>Adresse du sapin</span>
+        <span class="hint">{{ treeAddress || '—' }} (variable LEDS_IP du serveur)</span>
+      </div>
+      <div class="row static">
+        <span>Version de l'application</span>
+        <span class="hint">{{ version }}</span>
+      </div>
+    </section>
   </div>
 </div>

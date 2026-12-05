@@ -1,12 +1,14 @@
 import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { MulterModule } from '@nestjs/platform-express';
+import { ConfigModule } from '@nestjs/config';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { mkdirSync, existsSync } from 'fs';
 
 @Module({
   imports: [
+    ConfigModule,
     MulterModule.register({
       storage: diskStorage({
         destination: (req, file, cb) => {
