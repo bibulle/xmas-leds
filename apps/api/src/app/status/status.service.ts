@@ -22,7 +22,8 @@ export class StatusService {
     }
     // a program is being sent: do not disturb the tree (one request at a time),
     // the pages keep the last status
-    if (this.ledsService.transferring) {
+    // the same while leds are set one by one (calibration, #101): every request counts
+    if (this.ledsService.transferring || this.ledsService.directControl) {
       return;
     }
 
