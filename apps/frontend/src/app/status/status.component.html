@@ -20,6 +20,9 @@
         @if (uptime) {
           <div><dt>Allumé depuis</dt><dd>{{ uptime }}</dd></div>
         }
+        @if (wifi) {
+          <div><dt>WiFi</dt><dd>{{ wifi }}</dd></div>
+        }
         @if (playing) {
           <div><dt>En cours</dt><dd [attr.title]="playing">{{ playing }}</dd></div>
         }

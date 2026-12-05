@@ -10,6 +10,7 @@
 #include "remotePage.h"
 #include "live.h"
 #include "serverUrl.h"
+#include "deviceInfo.h"
 
 WebServer server(80);
 File fsUploadFile;
@@ -61,6 +62,8 @@ void initServerWeb() {
     server.on("/brightness", handleSetBrightness);
     // address of the server, for the link of the tree page to the full remote (#87)
     server.on("/server", handleSetServerUrl);
+    // restart of the board from the settings page (#97)
+    server.on("/restart", HTTP_POST, handleRestart);
     // minimal remote control (#52), also usable when the server is off
     server.on("/", HTTP_GET, handleRemotePage);
     server.on("/remote", HTTP_GET, handleRemotePage);
@@ -103,6 +106,7 @@ void handleGetStatus()
   payload += ",";
   payload += live_statusFields();
   payload += serverUrl_statusField();
+  payload += deviceInfo_statusFields();
   payload += "}";
   server.send(200, "text/json", payload);
 }
