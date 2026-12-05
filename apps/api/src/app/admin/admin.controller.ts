@@ -11,7 +11,8 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
-import { createReadStream, createWriteStream, existsSync } from 'fs';
+import { createReadStream, createWriteStream, existsSync, readFileSync } from 'fs';
+import { ConfigService } from '@nestjs/config';
 import { readdir, mkdir, rm } from 'fs/promises';
 import { join } from 'path';
 import archiver from 'archiver';
@@ -20,6 +21,23 @@ import * as unzipper from 'unzipper';
 @Controller('admin')
 export class AdminController {
   private readonly dataPath = join(process.cwd(), 'data');
+
+  constructor(private configService: ConfigService) {}
+
+  // what the Réglages page shows about the tree: its address (LEDS_IP) and its number of leds (calibration)
+  @Get('info')
+  getInfo(): { treeAddress: string; ledCount: number } {
+    const treeAddress = this.configService.get<string>('LEDS_IP') ?? '';
+    let ledCount = 0;
+    const positions = join(this.dataPath, 'xmas-tree-leds.csv');
+    if (existsSync(positions)) {
+      ledCount = readFileSync(positions)
+        .toString()
+        .split(/\r?\n/)
+        .filter((l) => /^\s*\d/.test(l)).length;
+    }
+    return { treeAddress, ledCount };
+  }
 
   @Get('export')
   async exportData(@Res() res: Response) {

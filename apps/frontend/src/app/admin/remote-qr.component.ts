@@ -1,10 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { toString as qrToSvg } from 'qrcode';
 
@@ -13,62 +8,86 @@ import { toString as qrToSvg } from 'qrcode';
  */
 @Component({
   selector: 'xmas-leds-remote-qr',
-  imports: [FormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <mat-card class="admin-card">
-      <mat-card-header>
-        <mat-card-title>
-          <mat-icon>qr_code_2</mat-icon>
-          QR code de la télécommande
-        </mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>À imprimer et coller près du sapin : il ouvre directement la télécommande sur un téléphone.</p>
-        <mat-form-field class="url">
-          <mat-label>Adresse de la télécommande</mat-label>
-          <input matInput [(ngModel)]="url" (ngModelChange)="update()" />
-        </mat-form-field>
+    <section class="share" aria-label="Partager la télécommande">
+      <div class="qr" role="img" aria-label="QR code de la télécommande" [innerHTML]="svg"></div>
+      <div class="body">
+        <h2>Partager la télécommande</h2>
+        <p>À imprimer et coller près du sapin : il ouvre la télécommande sur un téléphone.</p>
+        <input class="url" aria-label="Adresse de la télécommande" [(ngModel)]="url" (ngModelChange)="update()" />
         @if (url.includes('localhost') || url.includes('127.0.0.1')) {
-          <p class="warn">« localhost » ne marchera pas depuis un téléphone : mettre l'adresse du serveur sur le réseau.</p>
+          <p class="warn">« localhost » ne marchera pas depuis un téléphone : mets l'adresse du serveur sur le réseau.</p>
         }
-        <div class="qr" [innerHTML]="svg"></div>
-      </mat-card-content>
-      <mat-card-actions>
-        <button mat-raised-button color="primary" (click)="print()" [disabled]="!svgText">
-          <mat-icon>print</mat-icon>
-          Imprimer
-        </button>
-      </mat-card-actions>
-    </mat-card>
+        <div class="actions">
+          <button class="xl-btn" (click)="print()" [disabled]="!svgText">Imprimer</button>
+          <button class="xl-btn" (click)="copy()">{{ copied ? 'Lien copié' : 'Copier le lien' }}</button>
+        </div>
+      </div>
+    </section>
   `,
   styles: [
     `
       :host {
         display: block;
       }
-      mat-card-title {
+      .share {
         display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
         align-items: center;
-        gap: 10px;
-        font-size: 1.5rem;
-      }
-      mat-card-content {
-        margin: 16px 0;
-      }
-      p {
-        margin-bottom: 16px;
-        color: var(--xl-muted);
-      }
-      .url {
-        width: 100%;
       }
       .qr {
-        width: 220px;
-        margin: 0 auto;
+        flex: 0 0 140px;
+        height: 140px;
+        padding: 8px;
+        border-radius: 12px;
+        background: #fff;
+        box-sizing: border-box;
+      }
+      .qr ::ng-deep svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .body {
+        flex: 1 1 220px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      h2 {
+        margin: 0;
+        font-family: var(--xl-font-title);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      p {
+        margin: 0;
+        color: var(--xl-muted-2);
+        line-height: 1.5;
+      }
+      .url {
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 9px;
+        border: 1px solid var(--xl-border-strong);
+        background: var(--xl-bg);
+        color: var(--xl-text);
+        font: inherit;
+        font-size: 13px;
+        min-width: 0;
       }
       .warn {
         color: var(--xl-accent-hover);
+        font-size: 13px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
       }
     `,
   ],
@@ -77,6 +96,7 @@ export class RemoteQrComponent implements OnInit {
   private sanitizer = inject(DomSanitizer);
 
   url = '';
+  copied = false;
   svgText = '';
   svg: SafeHtml = '';
 
@@ -94,6 +114,16 @@ export class RemoteQrComponent implements OnInit {
       this.svgText = '';
       this.svg = '';
     }
+  }
+
+  copy() {
+    navigator.clipboard
+      ?.writeText(this.url)
+      .then(() => {
+        this.copied = true;
+        setTimeout(() => (this.copied = false), 2000);
+      })
+      .catch(() => undefined);
   }
 
   print() {

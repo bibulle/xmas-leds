@@ -1,112 +1,177 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
-
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatListModule } from '@angular/material/list';
-import { MatSelectModule } from '@angular/material/select';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { FormsModule } from '@angular/forms';
+import { LedsStatus } from '@xmas-leds/api-interfaces';
+import { Subscription } from 'rxjs';
+import { NotificationService } from '../notification/notification.service';
+import { StatusService } from '../status/status.service';
+import { APP_VERSION } from '../version';
 import { RemoteQrComponent } from './remote-qr.component';
 
+// the date of the last backup downloaded from this browser
+const LAST_BACKUP_KEY = 'xmas-leds.lastBackup';
+
 @Component({
-    selector: 'xmas-leds-admin',
-    imports: [
-    FormsModule,
-    MatButtonModule,
-    MatCardModule,
-    MatIconModule,
-    MatProgressBarModule,
-    MatSnackBarModule,
-    MatListModule,
-    MatSelectModule,
-    MatFormFieldModule,
-    RemoteQrComponent
-],
-    templateUrl: './admin.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./admin.component.scss']
+  selector: 'xmas-leds-admin',
+  imports: [RemoteQrComponent],
+  templateUrl: './admin.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrls: ['./admin.component.scss'],
 })
-export class AdminComponent {
+export class AdminComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
-  private snackBar = inject(MatSnackBar);
+  private notificationService = inject(NotificationService);
+  private statusService = inject(StatusService);
+
+  readonly version = APP_VERSION;
 
   uploading = false;
   downloading = false;
   uploadingIndividual = false;
+  showImport = false;
+
+  status: LedsStatus | undefined;
+  received = false;
+  treeAddress = '';
+  ledCount = 0;
+  lastBackup = localStorage.getItem(LAST_BACKUP_KEY) ?? '';
+
+  private subscription?: Subscription;
 
   fileTypes = [
-    { value: 'led-positions', label: 'Positions LED (xmas-tree-leds.csv)', accept: '.csv' },
-    { value: 'program', label: 'Programme (program.csv)', accept: '.csv' },
-    { value: 'animation', label: 'Animation (*.csv)', accept: '.csv' },
-    { value: 'image', label: 'Image d\'animation (*.json)', accept: '.json' },
-    { value: 'tree-image', label: 'Image capturée (*.jpg)', accept: '.jpg,.jpeg,.png' },
+    { value: 'led-positions', label: 'Positions des LED', hint: 'xmas-tree-leds.csv', accept: '.csv' },
+    { value: 'program', label: 'Programme', hint: 'program.csv', accept: '.csv' },
+    { value: 'animation', label: 'Animation', hint: 'fichier .csv', accept: '.csv' },
+    { value: 'image', label: "Image d'animation", hint: 'fichier .json', accept: '.json' },
+    { value: 'tree-image', label: 'Photo de calibration', hint: 'fichier .jpg', accept: '.jpg,.jpeg,.png' },
   ];
+
+  ngOnInit() {
+    this.subscription = this.statusService.onStatus().subscribe((status) => {
+      this.received = true;
+      this.status = status;
+    });
+    this.http.get<{ treeAddress: string; ledCount: number }>('/api/admin/info').subscribe({
+      next: (info) => {
+        this.treeAddress = info.treeAddress;
+        this.ledCount = info.ledCount;
+      },
+      error: () => undefined,
+    });
+  }
+
+  ngOnDestroy() {
+    this.subscription?.unsubscribe();
+  }
+
+  // ===== the tree =====
+
+  get online(): boolean {
+    return !!this.status?.defined;
+  }
+
+  get stateLabel(): string {
+    if (!this.received) return 'Connexion…';
+    if (!this.status) return 'Injoignable';
+    return this.status.defined ? 'En ligne' : 'Non configuré';
+  }
+
+  get facts(): { k: string; v: string }[] {
+    const s = this.status;
+    const facts = [
+      { k: 'Adresse', v: this.treeAddress || '—' },
+      { k: 'LED', v: this.ledCount ? `${this.ledCount}` : '—' },
+      { k: 'Allumé depuis', v: this.online ? this.uptime(s?.up) : '—' },
+      { k: 'Mémoire libre', v: this.online && s?.heapFree ? `${Math.round(s.heapFree / 1024)} Ko` : '—' },
+      { k: 'Animations', v: this.online ? (s?.animOn === false || s?.on === false ? 'arrêtées' : (s?.anim ?? 'en cours')) : '—' },
+      { k: 'Application', v: `version ${this.version}` },
+    ];
+    return facts;
+  }
+
+  get space(): { used: string; total: string; percent: number } | undefined {
+    const s = this.status;
+    if (!this.online || !s?.totalBytes) return undefined;
+    const mb = (b: number) => (b / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+    return { used: mb(s.usedBytes ?? 0), total: mb(s.totalBytes), percent: (100 * (s.usedBytes ?? 0)) / s.totalBytes };
+  }
+
+  // the page served by the tree itself (it works even when this server is off)
+  get treePage(): string {
+    return this.treeAddress ? `http://${this.treeAddress}/` : '';
+  }
+
+  private uptime(up?: number): string {
+    if (up === undefined) return '—';
+    const min = Math.floor(up / 60000);
+    if (min < 1) return "à l'instant";
+    const h = Math.floor(min / 60);
+    const d = Math.floor(h / 24);
+    if (d > 0) return `${d} j ${h % 24} h`;
+    if (h > 0) return `${h} h ${String(min % 60).padStart(2, '0')} min`;
+    return `${min} min`;
+  }
+
+  // ===== backups =====
+
+  get lastBackupLabel(): string {
+    if (!this.lastBackup) return 'aucune depuis ce navigateur';
+    const d = new Date(this.lastBackup);
+    const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+    if (days === 0) return `aujourd'hui à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+    if (days === 1) return 'hier';
+    return `il y a ${days} jours`;
+  }
 
   downloadAllData() {
     this.downloading = true;
-    this.http
-      .get('/api/admin/export', {
-        responseType: 'blob',
-        observe: 'response',
-      })
-      .subscribe({
-        next: (response) => {
-          const blob = response.body;
-          if (blob) {
-            const url = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
+    this.http.get('/api/admin/export', { responseType: 'blob', observe: 'response' }).subscribe({
+      next: (response) => {
+        const blob = response.body;
+        if (blob) {
+          const url = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
 
-            // Extract filename from Content-Disposition header if available
-            const contentDisposition = response.headers.get('Content-Disposition');
-            let filename = 'xmas-leds-data.zip';
-            if (contentDisposition) {
-              const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(contentDisposition);
-              if (matches?.[1]) {
-                filename = matches[1].replace(/['"]/g, '');
-              }
-            }
-
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            window.URL.revokeObjectURL(url);
-
-            this.snackBar.open('✓ Données téléchargées avec succès', 'OK', {
-              duration: 3000,
-            });
+          // file name from the Content-Disposition header
+          const contentDisposition = response.headers.get('Content-Disposition');
+          let filename = 'xmas-leds-data.zip';
+          const matches = contentDisposition ? /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(contentDisposition) : null;
+          if (matches?.[1]) {
+            filename = matches[1].replace(/['"]/g, '');
           }
-          this.downloading = false;
-        },
-        error: (error) => {
-          console.error('Error downloading data:', error);
-          this.snackBar.open('✗ Erreur lors du téléchargement', 'OK', {
-            duration: 5000,
-          });
-          this.downloading = false;
-        },
-      });
+
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+
+          this.lastBackup = new Date().toISOString();
+          localStorage.setItem(LAST_BACKUP_KEY, this.lastBackup);
+          this.notificationService.launchNotif_OK('Sauvegarde téléchargée');
+        }
+        this.downloading = false;
+      },
+      error: (error) => {
+        console.error('Error downloading data:', error);
+        this.notificationService.launchNotif_ERROR('Impossible de télécharger la sauvegarde');
+        this.downloading = false;
+      },
+    });
   }
 
   onFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) {
-      return;
-    }
-
-    const file = input.files[0];
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
     if (!file.name.endsWith('.zip')) {
-      this.snackBar.open('✗ Veuillez sélectionner un fichier ZIP', 'OK', {
-        duration: 5000,
-      });
+      this.notificationService.launchNotif_ERROR('Choisis un fichier de sauvegarde (.zip)');
       return;
     }
-
+    if (!confirm(`Restaurer « ${file.name} » ? Les positions, animations, images et le programme actuels seront remplacés.`)) {
+      return;
+    }
     this.uploadData(file);
   }
 
@@ -117,34 +182,25 @@ export class AdminComponent {
 
     this.http.post('/api/admin/import', formData).subscribe({
       next: () => {
-        this.snackBar.open('✓ Données importées avec succès', 'OK', {
-          duration: 3000,
-        });
+        this.notificationService.launchNotif_OK('Sauvegarde restaurée');
         this.uploading = false;
       },
       error: (error) => {
         console.error('Error uploading data:', error);
-        this.snackBar.open(
-          `✗ Erreur lors de l'import: ${error.error?.message || error.message}`,
-          'OK',
-          { duration: 5000 }
-        );
+        this.notificationService.launchNotif_ERROR(`Impossible de restaurer : ${error.error?.message || error.message}`);
         this.uploading = false;
       },
     });
   }
 
+  // ===== advanced =====
+
   onIndividualFileSelected(event: Event, fileType: string) {
     const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) {
-      return;
-    }
-
-    const file = input.files[0];
-    this.uploadIndividualFile(file, fileType);
-
-    // Reset input to allow uploading the same file again
+    const file = input.files?.[0];
+    // the same file can be chosen again
     input.value = '';
+    if (file) this.uploadIndividualFile(file, fileType);
   }
 
   uploadIndividualFile(file: File, fileType: string) {
@@ -153,20 +209,14 @@ export class AdminComponent {
     formData.append('file', file);
     formData.append('type', fileType);
 
-    this.http.post('/api/admin/upload-file', formData).subscribe({
-      next: (response: { message?: string }) => {
-        this.snackBar.open(`✓ ${response.message}`, 'OK', {
-          duration: 3000,
-        });
+    this.http.post<{ message?: string }>('/api/admin/upload-file', formData).subscribe({
+      next: (response) => {
+        this.notificationService.launchNotif_OK(response.message ?? 'Fichier importé');
         this.uploadingIndividual = false;
       },
       error: (error) => {
         console.error('Error uploading file:', error);
-        this.snackBar.open(
-          `✗ Erreur: ${error.error?.message || error.message}`,
-          'OK',
-          { duration: 5000 }
-        );
+        this.notificationService.launchNotif_ERROR(`Impossible d'importer : ${error.error?.message || error.message}`);
         this.uploadingIndividual = false;
       },
     });
