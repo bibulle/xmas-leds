@@ -117,10 +117,6 @@
     <div class="lib-head">
       <h2>Animations <span class="count">{{ animations.length }}</span></h2>
       <div class="filters">
-        <button type="button" class="xl-chip" [class.on]="filter === 'all'" [attr.aria-pressed]="filter === 'all'" (click)="setFilter('all')">Toutes</button>
-        @if (program) {
-          <button type="button" class="xl-chip" [class.on]="filter === 'program'" [attr.aria-pressed]="filter === 'program'" (click)="setFilter('program')">Dans le programme · {{ programCount }}</button>
-        }
         <label class="xl-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input type="search" placeholder="Rechercher" aria-label="Rechercher une animation" [value]="search" (input)="setSearch($any($event.target).value)" />

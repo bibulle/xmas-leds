@@ -14,7 +14,6 @@ interface EffectTile {
 }
 
 export type RemoteMode = 'program' | 'file' | 'effect';
-export type LibraryFilter = 'all' | 'program';
 
 /**
  * Remote control (#52, redesigned in #87): what plays right now, and everything to change it
@@ -66,7 +65,6 @@ export class RemoteComponent implements OnInit, OnDestroy {
   durations: Record<string, number> = {};
   busy = false;
   unreachable = false;
-  filter: LibraryFilter = 'all';
   search = '';
   // slider values (not overwritten by the status while the user moves them)
   brightness = 255;
@@ -159,22 +157,13 @@ export class RemoteComponent implements OnInit, OnDestroy {
     return Math.round((this.brightness * 100) / 255);
   }
 
-  get programCount(): number {
-    return this.animations.filter((a) => this.inProgram(a)).length;
-  }
-
-  // library after the filter and the search
+  // library after the search
   get shownAnimations(): string[] {
     const words = this.normalize(this.search).split(/\s+/).filter(Boolean);
     return this.animations.filter((a) => {
-      if (this.filter === 'program' && !this.inProgram(a)) return false;
       const name = this.normalize(this.label(a));
       return words.every((w) => name.includes(w));
     });
-  }
-
-  inProgram(name: string): boolean {
-    return !!this.program?.anims.includes(name);
   }
 
   isAnimLive(name: string): boolean {
@@ -213,7 +202,7 @@ export class RemoteComponent implements OnInit, OnDestroy {
     this.run(() => this.remoteService.playAnim(name));
   }
 
-  // previous / next animation of the library (as shown), played in loop
+  // previous / next animation of the library (as shown, with the search), played in loop
   step(delta: number) {
     const list = this.shownAnimations.length ? this.shownAnimations : this.animations;
     if (list.length === 0) return;
@@ -241,10 +230,6 @@ export class RemoteComponent implements OnInit, OnDestroy {
   changeSpeed(value: number) {
     this.speed = value;
     this.run(() => this.remoteService.setEffect({ speed: value }));
-  }
-
-  setFilter(filter: LibraryFilter) {
-    this.filter = filter;
   }
 
   setSearch(value: string) {
