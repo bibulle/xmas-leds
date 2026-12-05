@@ -41,7 +41,7 @@ export class StatusComponent implements OnInit {
 
   formatSize(b: number): string {
     if (b > 1024 * 1024) {
-      return (b / 1024 / 1024).toFixed(2) + ' Go';
+      return (b / 1024 / 1024).toFixed(2) + ' Mo';
     }
     if (b > 1024) {
       return (b / 1024).toFixed(2) + ' Ko';

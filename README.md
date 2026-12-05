@@ -109,6 +109,20 @@ Pendant la mise à jour, l'animation s'arrête et la guirlande se remplit en ble
 - L'arbre est annoncé en mDNS sous `xmas-leds.local`. Si ce nom n'est pas trouvé, remplacer `upload_port` par l'adresse IP de l'arbre dans `platformio.ini` (ou `pio run -e ota -t upload --upload-port 192.168.x.y`).
 - Ne pas lancer `uploadfs` en OTA : cela remplace toute la partition LittleFS (animations, programme et configuration WiFi perdus).
 
+### Agrandir l'espace des animations (table de partitions)
+
+La flash de 16 Mo est découpée par `xmas-leds-esp32/partitions.csv` : deux emplacements de 2,5 Mo pour le firmware (OTA : l'un tourne, l'autre reçoit la mise à jour ; le firmware fait environ 1 Mo) et **~10,9 Mo pour LittleFS** (animations, programme). Avant, la table par défaut de la carte laissait 6,25 Mo à chaque firmware et seulement ~3,4 Mo aux animations.
+
+⚠️ **Changer de table efface LittleFS** (les animations et le programme du sapin), et la table ne s'écrit **qu'en USB** (un upload OTA garde l'ancienne table : rien ne casse, mais on ne gagne pas de place). Une fois pour toutes :
+
+1. Vérifier que les animations et le programme sont bien sur le serveur (ils y sont générés) ; par sécurité : page Admin → « Télécharger tout ».
+2. Brancher l'ESP32 en USB et flasher avec l'environnement `esp32s3_4d_gen4` (VS Code : `env:esp32s3_4d_gen4` → **Upload**, ou `pio run -e esp32s3_4d_gen4 -t upload`). Ne pas faire d'« Erase Flash » : la configuration WiFi gardée par l'ESP32 (NVS) est conservée, le sapin doit se reconnecter tout seul.
+3. Au démarrage, LittleFS est vide et se formate automatiquement (quelques secondes). Si le sapin ne retrouve pas le WiFi, il ouvre son portail de configuration (nom et mot de passe affichés sur le moniteur série).
+4. Depuis l'interface, renvoyer les animations et le programme au sapin.
+5. Vérifier la place : `curl http://xmas-leds.local/getStatus` → `totalBytes` doit être autour de 11 400 000 (au lieu d'environ 3 500 000).
+
+Les mises à jour suivantes repassent en OTA comme avant. À la compilation, PlatformIO affiche la taille du firmware par rapport à l'emplacement (`Flash: [==   ]  xx% (used ... bytes from 2621440 bytes)`) : il reste beaucoup de marge.
+
 ### Mode live (couleurs et effets sans upload)
 
 Le firmware sait jouer, en plus du programme, une animation en boucle ou un effet calculé directement sur l'ESP32. Toutes les routes répondent avec l'état courant en JSON (`{"mode":"effect","on":true,"effect":"rainbow","color":"FF0000",...}`), qui est aussi ajouté à `/getStatus`.
