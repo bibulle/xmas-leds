@@ -38,7 +38,8 @@ export class StatusComponent implements OnInit {
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => (this.onRemote = this.isRemote(e.urlAfterRedirects)));
     this.statusService.onProgress().subscribe(({ value, label }) => {
       if (value < 100) {
-        this.progress = value;
+        // a whole percent (the server sends fractions, e.g. 2 animations out of 7)
+        this.progress = Math.max(1, Math.round(value));
         this.progressLabel = label;
       } else {
         this.progress = 0;
