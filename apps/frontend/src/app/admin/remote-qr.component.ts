@@ -21,7 +21,7 @@ import { toString as qrToSvg } from 'qrcode';
           <p class="warn">« localhost » ne marchera pas depuis un téléphone : mets l'adresse du serveur sur le réseau.</p>
         }
         <div class="actions">
-          <button class="xl-btn" (click)="print()" [disabled]="!svgText">Imprimer</button>
+          <button class="xl-btn primary" (click)="print()" [disabled]="!svgText">Imprimer</button>
           <button class="xl-btn" (click)="copy()">{{ copied ? 'Lien copié' : 'Copier le lien' }}</button>
         </div>
       </div>

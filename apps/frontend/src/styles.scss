@@ -357,3 +357,47 @@ ngx-mat-color-palette .zone-canvas {
   }
 }
 
+// star of a favorite, over a tile (shown on hover, always when it is on)
+.xl-fav {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(11, 15, 20, 0.7);
+  color: var(--xl-muted);
+  opacity: 0;
+  transition: opacity 0.15s;
+  &.on {
+    color: var(--xl-accent);
+    opacity: 1;
+  }
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+.xl-fav-host:hover .xl-fav,
+.xl-fav-host:focus-within .xl-fav {
+  opacity: 1;
+}
+@media (hover: none) {
+  .xl-fav {
+    opacity: 1;
+  }
+}
+
+// text only read out on a phone (the button shows its icon)
+@media (max-width: 767px) {
+  .xl-sr-phone {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -5,13 +5,14 @@
       <p>Ce qui joue maintenant, et tout pour le changer en un geste.</p>
     </div>
     <div class="actions">
-      <button type="button" class="xl-btn" (click)="surprise()" [disabled]="animations.length === 0">
+      <button type="button" class="xl-btn" (click)="surprise()" [disabled]="animations.length === 0" title="Surprise : une animation au hasard">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>
         Surprise
       </button>
-      <button type="button" class="xl-btn primary" (click)="togglePower()" [attr.aria-pressed]="isOn">
+      <!-- on a phone: a round button, the text is only read out -->
+      <button type="button" class="xl-btn primary power" (click)="togglePower()" [attr.aria-pressed]="isOn" [attr.title]="isOn ? 'Éteindre le sapin' : 'Allumer le sapin'">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.4 6.4a8 8 0 1011.2 0" /></svg>
-        {{ isOn ? 'Éteindre le sapin' : 'Allumer le sapin' }}
+        <span class="xl-sr-phone">{{ isOn ? 'Éteindre le sapin' : 'Allumer le sapin' }}</span>
       </button>
     </div>
   </header>
@@ -117,6 +118,11 @@
     <div class="lib-head">
       <h2>Animations <span class="count">{{ animations.length }}</span></h2>
       <div class="filters">
+        <div class="chips" role="radiogroup" aria-label="Filtrer les animations">
+          @for (f of filters; track f.filter) {
+            <button type="button" class="xl-chip" role="radio" [class.on]="filter === f.filter" [attr.aria-checked]="filter === f.filter" (click)="setFilter(f.filter)">{{ f.label }}</button>
+          }
+        </div>
         <label class="xl-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input type="search" placeholder="Rechercher" aria-label="Rechercher une animation" [value]="search" (input)="setSearch($any($event.target).value)" />
@@ -125,22 +131,29 @@
     </div>
     <div class="grid">
       @for (a of shownAnimations; track a) {
-        <button type="button" class="anim" [class.on]="isAnimLive(a)" [attr.aria-pressed]="isAnimLive(a)" (click)="playAnim(a)">
-          <span class="thumb">
-            <xmas-leds-anim-preview [name]="a" [points]="points" (loadedPreview)="onPreview(a, $event)"></xmas-leds-anim-preview>
-            @if (isAnimLive(a)) {
-              <span class="badge">En cours</span>
-            }
-          </span>
-          <span class="meta">
-            <span class="name" [attr.title]="label(a)">{{ label(a) }}</span>
-            <span class="dur">{{ duration(a) }}</span>
-          </span>
-        </button>
+        <div class="tile xl-fav-host">
+          <button type="button" class="anim" [class.on]="isAnimLive(a)" [attr.aria-pressed]="isAnimLive(a)" (click)="playAnim(a)">
+            <span class="thumb">
+              <xmas-leds-anim-preview [name]="a" [points]="points" (loadedPreview)="onPreview(a, $event)"></xmas-leds-anim-preview>
+              @if (isAnimLive(a)) {
+                <span class="badge">En cours</span>
+              }
+            </span>
+            <span class="meta">
+              <span class="name" [attr.title]="label(a)">{{ label(a) }}</span>
+              <span class="dur">{{ duration(a) }}</span>
+            </span>
+          </button>
+          <button type="button" class="xl-fav" [class.on]="isFavorite(a)" [attr.aria-pressed]="isFavorite(a)" [attr.aria-label]="'Favorite : ' + label(a)" [attr.title]="isFavorite(a) ? 'Retirer des favorites' : 'Ajouter aux favorites'" (click)="toggleFavorite(a)">
+            <svg width="16" height="16" viewBox="0 0 24 24" [attr.fill]="isFavorite(a) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>
+          </button>
+        </div>
       } @empty {
         <p class="empty">
           @if (animations.length === 0) {
             Aucune animation sur le sapin : envoyez un programme depuis la page Programme.
+          } @else if (filter === 'fav' && !search) {
+            Pas encore de favorite : touchez l'étoile d'une animation pour l'ajouter.
           } @else {
             Aucune animation ne correspond.
           }

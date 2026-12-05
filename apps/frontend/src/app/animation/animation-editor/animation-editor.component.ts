@@ -2,7 +2,7 @@ import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy, inject } 
 import { FormsModule } from '@angular/forms';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
-import { ANIM_NAME_MAX, Color, ImageAnimation, LedAnimOption, LedAnimOptionType, LedAnimation, Point, cleanAnimName } from '@xmas-leds/api-interfaces';
+import { ANIM_NAME_MAX, Color, ImageAnimation, Led, LedAnimOption, LedAnimOptionType, LedAnimation, Line, Point, cleanAnimName } from '@xmas-leds/api-interfaces';
 import { Subscription } from 'rxjs';
 import { AnimationService } from '../animation.service';
 import { LedAnimationVertical } from '../led-animation-vertical';
@@ -49,6 +49,13 @@ const OPTION_LABELS: Record<string, string> = {
 /**
  * Studio (#87): library of the saved animations, 3D preview with a player, settings of the animation
  */
+// the strip of steps of the player: at most this number of marks
+const STRIP_MAX_TICKS = 120;
+interface StripTick {
+  color: string; // '' when every led is off
+  opacity: number;
+}
+
 @Component({
   selector: 'xmas-leds-animation-editor',
   templateUrl: './animation-editor.component.html',
@@ -393,9 +400,87 @@ export class AnimationEditorComponent implements OnInit, OnDestroy {
     return name.replace(/_+/g, ' ').trim() || name;
   }
 
+  duration(a: LedAnimation): number {
+    return a.lines.reduce((t, l) => t + l.duration, 0);
+  }
+
   time(ms: number): string {
     const s = Math.round(ms / 1000);
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  // ===== the strip of steps under the preview =====
+
+  get stepCount(): number {
+    return this.selectedAnim?.lines?.length ?? 0;
+  }
+
+  // the step shown by the cursor
+  get currentStep(): number {
+    return Math.max(0, Math.min(this.step, this.stepCount - 1));
+  }
+
+  get headPos(): number {
+    return this.stepCount ? (100 * Math.min(this.step, this.stepCount)) / this.stepCount : 0;
+  }
+
+  // one mark per step (or per group of steps on a long animation): the mean color of the lit leds
+  get ticks(): StripTick[] {
+    const lines = this.selectedAnim?.lines ?? [];
+    if (lines !== this.ticksOf) {
+      this.ticksOf = lines;
+      this.ticksCache = this.computeTicks(lines);
+    }
+    return this.ticksCache;
+  }
+  private ticksOf?: Line[];
+  private ticksCache: StripTick[] = [];
+
+  private computeTicks(lines: Line[]): StripTick[] {
+    if (lines.length === 0) return [];
+    const count = Math.min(lines.length, STRIP_MAX_TICKS);
+    const state = new Map<number, Led>();
+    const ledCount = Math.max(1, this.points.length);
+    const ticks: StripTick[] = [];
+    let next = 0;
+    for (let t = 0; t < count; t++) {
+      // the colors at the end of the steps of this mark
+      const end = Math.round(((t + 1) * lines.length) / count);
+      for (; next < end; next++) lines[next].leds.forEach((l) => state.set(l.index, l));
+      // the most frequent color (roughly) of the lit leds: a mean of a rainbow would be white
+      const groups = new Map<number, { n: number; r: number; g: number; b: number }>();
+      let lit = 0;
+      state.forEach((l) => {
+        if (l.r + l.g + l.b === 0) return;
+        lit++;
+        const max = Math.max(l.r, l.g, l.b);
+        const key = (Math.round((3 * l.r) / max) << 4) | (Math.round((3 * l.g) / max) << 2) | Math.round((3 * l.b) / max);
+        const grp = groups.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+        grp.n++;
+        grp.r += l.r;
+        grp.g += l.g;
+        grp.b += l.b;
+        groups.set(key, grp);
+      });
+      if (lit === 0) {
+        ticks.push({ color: '', opacity: 1 });
+        continue;
+      }
+      let best = { n: 0, r: 0, g: 0, b: 0 };
+      groups.forEach((grp) => (best = grp.n > best.n ? grp : best));
+      // full brightness: the mark shows the color, its opacity how much of the tree is lit
+      const max = Math.max(best.r, best.g, best.b) || 1;
+      const c = (v: number) => Math.round((255 * v) / max);
+      ticks.push({ color: `rgb(${c(best.r)}, ${c(best.g)}, ${c(best.b)})`, opacity: 0.45 + 0.55 * Math.min(1, (3 * lit) / ledCount) });
+    }
+    return ticks;
+  }
+
+  // jump to a step (and play from there)
+  seek(index: number) {
+    const lines = this.selectedAnim?.lines ?? [];
+    if (lines.length === 0 || isNaN(index)) return;
+    this.animationService.visuByLine(lines, 1, Math.max(0, Math.min(index, lines.length - 1)));
   }
 
   get progress(): number {

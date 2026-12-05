@@ -14,6 +14,17 @@ interface EffectTile {
 }
 
 export type RemoteMode = 'program' | 'file' | 'effect';
+type LibraryFilter = 'all' | 'fav' | 'program';
+
+const FAVORITES_KEY = 'xmas-leds.favorites';
+function readFavorites(): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((n) => typeof n === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Remote control (#52, redesigned in #87): what plays right now, and everything to change it
@@ -66,6 +77,14 @@ export class RemoteComponent implements OnInit, OnDestroy {
   busy = false;
   unreachable = false;
   search = '';
+  readonly filters: { filter: LibraryFilter; label: string }[] = [
+    { filter: 'all', label: 'Toutes' },
+    { filter: 'fav', label: 'Favorites' },
+    { filter: 'program', label: 'Dans le programme' },
+  ];
+  filter: LibraryFilter = 'all';
+  // favorite animations of this browser
+  private favorites = new Set<string>(readFavorites());
   // slider values (not overwritten by the status while the user moves them)
   brightness = 255;
   speed = 50;
@@ -157,13 +176,31 @@ export class RemoteComponent implements OnInit, OnDestroy {
     return Math.round((this.brightness * 100) / 255);
   }
 
-  // library after the search
+  // library after the filter and the search, favorites first
   get shownAnimations(): string[] {
     const words = this.normalize(this.search).split(/\s+/).filter(Boolean);
-    return this.animations.filter((a) => {
+    const inProgram = new Set(this.program?.anims ?? []);
+    const shown = this.animations.filter((a) => {
+      if (this.filter === 'fav' && !this.favorites.has(a)) return false;
+      if (this.filter === 'program' && !inProgram.has(a)) return false;
       const name = this.normalize(this.label(a));
       return words.every((w) => name.includes(w));
     });
+    return shown.sort((a, b) => Number(this.favorites.has(b)) - Number(this.favorites.has(a)));
+  }
+
+  isFavorite(name: string): boolean {
+    return this.favorites.has(name);
+  }
+
+  toggleFavorite(name: string) {
+    if (this.favorites.has(name)) this.favorites.delete(name);
+    else this.favorites.add(name);
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...this.favorites]));
+  }
+
+  setFilter(filter: LibraryFilter) {
+    this.filter = filter;
   }
 
   isAnimLive(name: string): boolean {

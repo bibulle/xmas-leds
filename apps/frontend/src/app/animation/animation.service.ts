@@ -101,11 +101,22 @@ export class AnimationService {
     return animation;
   }
 
-  async visuByLine(lines: Line[], divisor = 1): Promise<void> {
+  // start: the line to start from (the leds first get the colors the previous lines gave them)
+  async visuByLine(lines: Line[], divisor = 1, start = 0): Promise<void> {
     const run = ++this.visuRun;
     const totalMs = lines.reduce((t, l) => t + l.duration, 0);
+    let elapsedMs = 0;
+    if (start > 0) {
+      // each line only holds the leds that change: replay the colors up to the start
+      const state = new Map<number, Led>();
+      lines.slice(0, start).forEach((line) => {
+        elapsedMs += line.duration;
+        line.leds.forEach((l) => state.set(l.index, l));
+      });
+      state.forEach((l) => this.changingColor.next({ index: l.index, r: l.r / divisor, g: l.g / divisor, b: l.b / divisor }));
+    }
     return new Promise<void>((resolve) => {
-      this.visuByLineIndex(lines, 0, divisor, resolve, run, 0, totalMs);
+      this.visuByLineIndex(lines, start, divisor, resolve, run, elapsedMs, totalMs);
     });
   }
 

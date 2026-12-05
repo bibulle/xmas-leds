@@ -300,6 +300,19 @@ button {
   gap: 14px;
 }
 
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  .anim {
+    flex: 1;
+  }
+}
 .anim {
   display: flex;
   flex-direction: column;
@@ -371,17 +384,28 @@ button {
     padding: 16px 12px 24px;
     gap: 16px;
   }
+  // compact: the title, Surprise and a round power button on one line
   .head {
+    flex-wrap: nowrap;
+    align-items: center;
     h1 {
       font-size: 24px;
     }
-    .actions {
-      width: 100%;
-      .xl-btn {
-        flex: 1;
-        justify-content: center;
-      }
+    p {
+      display: none;
     }
+    .actions {
+      flex: none;
+    }
+    .power {
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+      border-radius: 50%;
+    }
+  }
+  .anim .thumb {
+    height: 84px;
   }
   .xl-card {
     padding: 14px;

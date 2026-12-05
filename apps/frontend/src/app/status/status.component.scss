@@ -75,6 +75,8 @@
   .row {
     display: flex;
     justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
     span:first-child {
       color: var(--xl-muted);
     }

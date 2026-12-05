@@ -35,18 +35,21 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   private farClippingPlane = 1000;
 
   private BACK_COLOR = new THREE.Color(0.043, 0.059, 0.078); // #0B0F14
-  private EMPTY_COLOR = this.BACK_COLOR.clone().addScalar(0.14);
+  // an led switched off: a small grey dot (added to the background)
+  private EMPTY_COLOR = new THREE.Color(0.14, 0.14, 0.14);
   private target = new THREE.Vector3(0, 0, 0);
   private distance = Math.hypot(100, 20, 50);
   private resizeObserver?: ResizeObserver;
   private frame = 0;
-  // led size in pixels (of the drawing buffer)
+  // led size in pixels (of the drawing buffer): a small dot when off, a round light with its halo when on
   private offSize = 3 * devicePixelRatio;
-  private onSize = 7 * devicePixelRatio;
+  private onSize = 20 * devicePixelRatio;
   private colorSubscription?: Subscription;
 
   private camera!: THREE.PerspectiveCamera;
-  private leds: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>[] = [];
+  // all the leds in one object: position, color, size and lit state of each one
+  private leds?: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private ledCount = 0;
   private controls: OrbitControls | undefined;
 
   private get canvas(): HTMLCanvasElement {
@@ -167,32 +170,9 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
       this.applyView();
 
       // the points of a previous capture
-      this.leds.forEach((l) => {
-        this.scene.remove(l);
-        l.geometry.dispose();
-        l.material.dispose();
-      });
-      this.leds = [];
-
-      // Add the points
-      this.points.forEach((p) => {
-        const geometry = new THREE.BufferGeometry();
-        const particle = [p.x, p.y, p.z];
-        geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(particle), 3));
-
-        const material = new THREE.PointsMaterial({
-          size: this.offSize,
-          sizeAttenuation: false, // in pixels, whatever the unit of the positions
-          color: this.EMPTY_COLOR,
-          //transparent: true,
-          // depthTest: false,
-          opacity: 1,
-        });
-
-        const led = new THREE.Points(geometry, material);
-        this.scene.add(led);
-        this.leds.push(led);
-      });
+      this.disposeLeds();
+      this.leds = this.createLeds(this.points);
+      this.scene.add(this.leds);
     }
   }
 
@@ -201,27 +181,93 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
 
   private samePoints(points: Point[]): boolean {
     return (
-      this.leds.length > 0 &&
+      this.ledCount > 0 &&
       points.length === this.shownPoints.length &&
       points.every((p, i) => p.x === this.shownPoints[i].x && p.y === this.shownPoints[i].y && p.z === this.shownPoints[i].z)
     );
   }
 
   ngOnInit() {
-    this.colorSubscription = this.animationService.changingColor.subscribe((l) => {
-  
-      if (l.index < this.leds.length) {
-        if (l.r === 0 && l.g === 0 && l.b === 0) {
-          this.leds[l.index].material.size = this.offSize;
-          this.leds[l.index].material.color = this.EMPTY_COLOR;
-        } else {
-          this.leds[l.index].material.size = this.onSize;
-          this.leds[l.index].material.color = new THREE.Color(this.BACK_COLOR.r + l.r / 255, this.BACK_COLOR.g + l.g / 255, this.BACK_COLOR.b + l.b / 255);
-        }
-      }
-
-    });
+    this.colorSubscription = this.animationService.changingColor.subscribe((l) => this.setColor(l.index, l.r, l.g, l.b));
   }
+
+  // round leds that shine: a bright core and a soft halo of their color (added to what is behind)
+  private createLeds(points: Point[]): THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> {
+    const n = points.length;
+    const positions = new Float32Array(n * 3);
+    const colors = new Float32Array(n * 3);
+    const sizes = new Float32Array(n).fill(this.offSize);
+    const lit = new Float32Array(n);
+    points.forEach((p, i) => {
+      positions.set([p.x, p.y, p.z], i * 3);
+      colors.set([this.EMPTY_COLOR.r, this.EMPTY_COLOR.g, this.EMPTY_COLOR.b], i * 3);
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('ledColor', new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+    geometry.setAttribute('lit', new THREE.BufferAttribute(lit, 1));
+    const material = new THREE.ShaderMaterial({
+      vertexShader: `
+        attribute vec3 ledColor;
+        attribute float size;
+        attribute float lit;
+        varying vec3 vColor;
+        varying float vLit;
+        void main() {
+          vColor = ledColor;
+          vLit = lit;
+          gl_PointSize = size;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vLit;
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
+          if (d > 1.0) discard;
+          // off: a plain round dot; on: a small core (whiter in the middle) and a halo fading out
+          float core = vLit > 0.5 ? 1.0 - smoothstep(0.2, 0.3, d) : 1.0 - smoothstep(0.7, 1.0, d);
+          float halo = vLit * pow(1.0 - d, 2.0) * 0.9;
+          vec3 c = vColor * (core + halo) + vec3(0.35) * vLit * core * max(max(vColor.r, vColor.g), vColor.b);
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.ledCount = n;
+    return new THREE.Points(geometry, material);
+  }
+
+  private setColor(index: number, r: number, g: number, b: number) {
+    if (!this.leds || index >= this.ledCount) return;
+    const geometry = this.leds.geometry;
+    const colors = geometry.getAttribute('ledColor') as THREE.BufferAttribute;
+    const sizes = geometry.getAttribute('size') as THREE.BufferAttribute;
+    const lit = geometry.getAttribute('lit') as THREE.BufferAttribute;
+    const on = r + g + b > 0;
+    if (on) {
+      colors.setXYZ(index, r / 255, g / 255, b / 255);
+    } else {
+      colors.setXYZ(index, this.EMPTY_COLOR.r, this.EMPTY_COLOR.g, this.EMPTY_COLOR.b);
+    }
+    sizes.setX(index, on ? this.onSize : this.offSize);
+    lit.setX(index, on ? 1 : 0);
+    colors.needsUpdate = true;
+    sizes.needsUpdate = true;
+    lit.needsUpdate = true;
+  }
+
+  private disposeLeds() {
+    if (!this.leds) return;
+    this.scene.remove(this.leds);
+    this.leds.geometry.dispose();
+    this.leds.material.dispose();
+    this.leds = undefined;
+    this.ledCount = 0;
+  }
+
   ngAfterViewInit() {
     this.createScene();
     this.startRenderingLoop();
@@ -236,6 +282,7 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
     this.colorSubscription?.unsubscribe();
     this.resizeObserver?.disconnect();
     this.controls?.dispose();
+    if (this.scene) this.disposeLeds();
     this.renderer?.dispose();
   }
 }
