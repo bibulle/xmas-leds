@@ -28,6 +28,9 @@
         </div>
       }
       <div class="actions">
+        @if (status?.fw) {
+          <button class="xl-btn" (click)="restart()" [disabled]="!canRestart">{{ restarting ? 'Redémarrage…' : 'Redémarrer' }}</button>
+        }
         @if (treePage) {
           <a class="xl-btn" [href]="treePage" target="_blank" rel="noopener">Ouvrir la page du sapin</a>
         }

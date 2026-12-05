@@ -37,7 +37,14 @@ export class LedsController {
     brightness: 255,
     // address of the server, given by the server (#87)
     server: '',
+    // about the board (#97)
+    rssi: -61,
+    ip: '127.0.0.1',
+    fw: '1.5',
+    fwBuild: 'Dec  5 2026 18:30:00',
   };
+  // the simulated board was switched on 13 minutes ago (restarted by POST /restart)
+  private startedAt = Date.now() - 772556;
 
   // planning (#98): slots as the tree keeps them, applied when the planned state changes (like the firmware)
   private schedule = '';
@@ -113,7 +120,16 @@ export class LedsController {
   // Route /getStatus pour obtenir l'état actuel de la bande de LEDs
   @Get('/getStatus')
   handleGetStatus() {
-    return { ...this.ledStatus, ...this.liveState(), ...this.scheduleFields() };
+    // a WiFi signal that moves a little, like a real one
+    const rssi = -58 - Math.round(Math.random() * 6);
+    return { ...this.ledStatus, ...this.liveState(), ...this.scheduleFields(), up: Date.now() - this.startedAt, rssi };
+  }
+
+  // restart of the board (#97): the uptime starts again
+  @Post('/restart')
+  handleRestart() {
+    this.startedAt = Date.now();
+    return { restart: true };
   }
 
   // Live mode routes (same answers as the firmware)

@@ -375,6 +375,18 @@ export class LedsService {
     await this.liveCall('/brightness', { v: value });
   }
 
+  // restart of the board (#97)
+  async restartTree(): Promise<void> {
+    try {
+      await this.liveCall('/restart', {});
+    } catch (error) {
+      if (error instanceof HttpException && error.getStatus() === HttpStatus.NOT_IMPLEMENTED) {
+        throw new HttpException('Le firmware du sapin est trop ancien pour redémarrer à distance', HttpStatus.NOT_IMPLEMENTED);
+      }
+      throw error;
+    }
+  }
+
   // POST to the tree, the ESP32 errors ({"error":{"code":404,"message":"FileNotFound"}}) are kept
   private async liveCall(path: string, params: Record<string, string | number>): Promise<void> {
     const url = `http://${this._configService.get('LEDS_IP')}${path}`;
