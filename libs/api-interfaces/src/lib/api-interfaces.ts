@@ -166,6 +166,11 @@ export class LedsStatus {
   speed?: number; // 1-100
   brightness?: number; // 0-255
   server?: string; // address of the server known by the tree (its page links to the full remote), absent with an older firmware
+  // about the board (#97), absent with an older firmware
+  rssi?: number; // WiFi signal, dBm
+  ip?: string;
+  fw?: string; // firmware version
+  fwBuild?: string; // date of the firmware build, as given by the compiler: "Dec  5 2026 18:30:00"
   // pause and progress (#96), absent with an older firmware
   paused?: boolean; // the leds keep the current image
   progress?: number; // 0-100 in the current animation (program and file modes)

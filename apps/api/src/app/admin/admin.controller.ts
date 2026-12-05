@@ -16,13 +16,24 @@ import { ConfigService } from '@nestjs/config';
 import { readdir, mkdir, rm } from 'fs/promises';
 import { join } from 'path';
 import archiver from 'archiver';
+import { LedsService } from '../leds/leds.service';
 import * as unzipper from 'unzipper';
 
 @Controller('admin')
 export class AdminController {
   private readonly dataPath = join(process.cwd(), 'data');
 
-  constructor(private configService: ConfigService) {}
+  constructor(
+    private configService: ConfigService,
+    private ledsService: LedsService
+  ) {}
+
+  // restart the tree (#97)
+  @Post('restart')
+  async restart(): Promise<{ restart: boolean }> {
+    await this.ledsService.restartTree();
+    return { restart: true };
+  }
 
   // what the Réglages page shows about the tree: its address (LEDS_IP) and its number of leds (calibration)
   @Get('info')

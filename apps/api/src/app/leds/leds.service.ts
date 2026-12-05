@@ -346,6 +346,18 @@ export class LedsService {
     await this.liveCall('/brightness', { v: value });
   }
 
+  // restart of the board (#97)
+  async restartTree(): Promise<void> {
+    try {
+      await this.liveCall('/restart', {});
+    } catch (error) {
+      if (error instanceof HttpException && error.getStatus() === HttpStatus.NOT_IMPLEMENTED) {
+        throw new HttpException('Le firmware du sapin est trop ancien pour redémarrer à distance', HttpStatus.NOT_IMPLEMENTED);
+      }
+      throw error;
+    }
+  }
+
   // pause / resume (#96)
   async setPaused(paused: boolean): Promise<void> {
     await this.liveCall('/anim/pause', { on: paused ? 1 : 0 }, 'Le firmware du sapin est trop ancien pour la pause', 'Le sapin est éteint : rien à mettre en pause');

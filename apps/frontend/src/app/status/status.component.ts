@@ -4,6 +4,7 @@ import { LedsStatus } from '@xmas-leds/api-interfaces';
 import { filter } from 'rxjs';
 import { LedsService } from '../leds/leds.service';
 import { StatusService } from './status.service';
+import { wifiLabel } from './tree-info';
 
 export type TreeState = 'waiting' | 'online' | 'undefined' | 'offline';
 
@@ -94,6 +95,11 @@ export class StatusComponent implements OnInit {
     if (d > 0) return `${d} j ${h % 24} h`;
     if (h > 0) return `${h} h ${String(min % 60).padStart(2, '0')}`;
     return `${min} min`;
+  }
+
+  // WiFi signal (#97): "−61 dBm · bon", empty with an older firmware
+  get wifi(): string {
+    return wifiLabel(this.ledStatus?.rssi);
   }
 
   get playing(): string {
