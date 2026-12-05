@@ -6,6 +6,7 @@
 #include "responseUtils.h"
 #include "serverWeb.h"
 #include "serverUrl.h"
+#include "strip.h"
 #include "schedule.h"
 
 // Every route answers with the current state: {"mode":"effect","on":true,...}
@@ -110,6 +111,46 @@ void handleSetBrightness()
   }
   live_setBrightness((uint8_t)value);
   sendState();
+}
+
+// POST /anim/pause[?on=1|0]: freeze the current image (no parameter: toggle) (#96)
+void handlePause()
+{
+  if (!checkPost())
+    return;
+  bool value = !isAnimPaused();
+  if (server.hasArg("on"))
+  {
+    String on = server.arg("on");
+    value = on == "1" || on.equalsIgnoreCase("true");
+  }
+  if (!live_setPaused(value))
+  {
+    sendErrorResponse(&server, 409, "Conflict (the tree is switched off)");
+    return;
+  }
+  sendState();
+}
+
+// POST /anim/next and /anim/prev: next / previous animation of the program (#96)
+static void step(int direction)
+{
+  if (!checkPost())
+    return;
+  if (!live_step(direction))
+  {
+    sendErrorResponse(&server, 409, "Conflict (only in the program mode)");
+    return;
+  }
+  sendState();
+}
+void handleNext()
+{
+  step(1);
+}
+void handlePrev()
+{
+  step(-1);
 }
 
 // POST /schedule?on=1|0&slots=0700-0900-102;1700-2200-255 (#98)

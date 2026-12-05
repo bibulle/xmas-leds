@@ -81,10 +81,56 @@ export class LedsController {
     return { ...this.liveState(), ...this.scheduleFields() };
   }
 
+  // a small program played by the simulated tree, each animation lasts ANIM_MS (#96)
+  private static readonly ANIM_MS = 6000;
+  private program = [
+    { name: 'Sparkle_0010', passes: 2 },
+    { name: 'Neige', passes: 3 },
+    { name: 'Bonbons', passes: 1 },
+  ];
+  private play = { line: 0, pass: 1, elapsed: 0, lastTick: Date.now() };
+  private paused = false;
+
+  // the time goes on while an animation plays (not when paused, switched off or on an effect)
+  private advance() {
+    const s = this.ledStatus;
+    const now = Date.now();
+    if (s.animOn && !this.paused && s.mode !== 'effect') this.play.elapsed += now - this.play.lastTick;
+    this.play.lastTick = now;
+    while (this.play.elapsed >= LedsController.ANIM_MS) {
+      this.play.elapsed -= LedsController.ANIM_MS;
+      if (s.mode === 'program' && ++this.play.pass > this.program[this.play.line].passes) {
+        this.play.line = (this.play.line + 1) % this.program.length;
+        this.play.pass = 1;
+      }
+    }
+    if (s.mode === 'program') s.anim = this.program[this.play.line].name;
+  }
+
+  private restartPlay(line = this.play.line) {
+    this.play = { line, pass: 1, elapsed: 0, lastTick: Date.now() };
+    this.paused = false;
+  }
+
   private liveState() {
+    this.advance();
     this.applySchedule();
     const s = this.ledStatus;
-    return { mode: s.mode, on: s.animOn, anim: s.mode === 'effect' ? '' : s.anim, file: s.mode === 'file' ? s.file : '', effect: s.effect, color: s.color, color2: s.color2, speed: s.speed, brightness: s.brightness, server: s.server };
+    return {
+      mode: s.mode,
+      on: s.animOn,
+      anim: s.mode === 'effect' ? '' : s.anim,
+      file: s.mode === 'file' ? s.file : '',
+      effect: s.effect,
+      color: s.color,
+      color2: s.color2,
+      speed: s.speed,
+      brightness: s.brightness,
+      server: s.server,
+      paused: this.paused,
+      ...(s.mode !== 'effect' ? { progress: Math.round((100 * this.play.elapsed) / LedsController.ANIM_MS) } : {}),
+      ...(s.mode === 'program' ? { pass: this.play.pass, passes: this.program[this.play.line].passes } : {}),
+    };
   }
 
   private static badRequest(message: string): HttpException {
@@ -154,8 +200,11 @@ export class LedsController {
       this.ledStatus.file = base;
       this.ledStatus.anim = base;
     }
+    this.advance();
     this.ledStatus.mode = m;
     this.ledStatus.animOn = true;
+    if (m === 'file') this.restartPlay();
+    this.paused = false;
     return this.liveState();
   }
 
@@ -170,8 +219,36 @@ export class LedsController {
     if (color !== undefined) this.ledStatus.color = color.replace('#', '').toUpperCase();
     if (color2 !== undefined) this.ledStatus.color2 = color2.replace('#', '').toUpperCase();
     if (speed !== undefined) this.ledStatus.speed = +speed;
+    this.advance();
     this.ledStatus.mode = 'effect';
     this.ledStatus.animOn = true;
+    this.paused = false;
+    return this.liveState();
+  }
+
+  // pause (#96): ?on=1|0, toggle without parameter
+  @Post('/anim/pause')
+  handlePause(@Query('on') on: string) {
+    if (!this.ledStatus.animOn) throw new HttpException({ error: { code: 409, message: 'Conflict (the tree is switched off)' } }, HttpStatus.CONFLICT);
+    this.advance();
+    this.paused = on === undefined ? !this.paused : on === '1' || on === 'true';
+    return this.liveState();
+  }
+
+  // previous / next animation of the program (#96)
+  @Post('/anim/next')
+  handleNext() {
+    return this.step(1);
+  }
+  @Post('/anim/prev')
+  handlePrev() {
+    return this.step(-1);
+  }
+  private step(direction: number) {
+    if (this.ledStatus.mode !== 'program') throw new HttpException({ error: { code: 409, message: 'Conflict (only in the program mode)' } }, HttpStatus.CONFLICT);
+    this.ledStatus.animOn = true;
+    const n = this.program.length;
+    this.restartPlay(direction > 0 ? (this.play.line + 1) % n : Math.max(0, this.play.line - 1));
     return this.liveState();
   }
 
@@ -192,14 +269,18 @@ export class LedsController {
   // Route /anim/stop pour arrêter une animation
   @Get('/anim/stop')
   handleAnimStop(): string {
+    this.advance();
     this.ledStatus.animOn = false;
+    this.paused = false;
     return ;
   }
 
   // Route /anim/start pour démarrer une animation
   @Get('/anim/start')
   handleAnimStart(): string {
+    this.advance();
     this.ledStatus.animOn = true;
+    this.paused = false;
     return ;
   }
 
