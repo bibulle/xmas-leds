@@ -18,6 +18,25 @@ uint16_t currentAnimDuration;
 boolean stopAnimations = false;
 boolean alreadyStoped = false;
 
+// Colors as asked (before brightness), so a brightness change can be applied
+// to the pixels that are not updated by the running animation
+static RgbColor rawPixels[PixelCount];
+static uint8_t brightness = 255;
+
+static String loopAnimName = "";
+static String playingAnimName = "";
+
+static RgbColor applyBrightness(RgbColor color)
+{
+  if (brightness == 255)
+  {
+    return color;
+  }
+  return RgbColor((uint16_t)color.R * brightness / 255,
+                  (uint16_t)color.G * brightness / 255,
+                  (uint16_t)color.B * brightness / 255);
+}
+
 void initStrip(void)
 {
   // this resets all the neopixels to an off state
@@ -59,17 +78,61 @@ uint16_t getPixelCount()
 
 RgbColor getPixel(uint16_t indexPixel)
 {
-  return strip.GetPixelColor(indexPixel);
+  if (indexPixel >= PixelCount)
+  {
+    return RgbColor(0);
+  }
+  return rawPixels[indexPixel];
 }
 void setPixel(uint16_t indexPixel, RgbColor color)
 {
   // Serial.printf("setPixel(%d/n",indexPixel);
-  strip.SetPixelColor(indexPixel, color);
+  if (indexPixel >= PixelCount)
+  {
+    return;
+  }
+  rawPixels[indexPixel] = color;
+  strip.SetPixelColor(indexPixel, applyBrightness(color));
 }
 void setAllPixel(RgbColor color)
 {
-  Serial.println("setAllPixel");
-  strip.ClearTo(color);
+  // Serial.println("setAllPixel");
+  for (uint16_t i = 0; i < PixelCount; i++)
+  {
+    rawPixels[i] = color;
+  }
+  strip.ClearTo(applyBrightness(color));
+}
+
+void setBrightness(uint8_t value)
+{
+  if (value == brightness)
+  {
+    return;
+  }
+  brightness = value;
+  for (uint16_t i = 0; i < PixelCount; i++)
+  {
+    strip.SetPixelColor(i, applyBrightness(rawPixels[i]));
+  }
+  strip.Show();
+}
+uint8_t getBrightness()
+{
+  return brightness;
+}
+
+void setLoopAnim(const char *name)
+{
+  loopAnimName = name ? name : "";
+}
+const char *getLoopAnim()
+{
+  return loopAnimName.c_str();
+}
+const char *getCurrentAnimName()
+{
+  return currentAnimFil ? playingAnimName.c_str() : "";
 }
 
 void closeCurrentProgramFile()
@@ -114,7 +177,15 @@ void updateAnim()
     // Serial.println("close Anim File");
     closeCurrentAnimFile();
 
-    startNextAnim();
+    if (loopAnimName.length() > 0)
+    {
+      // manual mode: the same animation again and again
+      startAnim(loopAnimName);
+    }
+    else
+    {
+      startNextAnim();
+    }
 
     return;
   }
@@ -181,9 +252,16 @@ void startAnim(String path)
   {
     closeCurrentAnimFile();
     Serial.println("File not found ='" + path + "'");
+    if (path == loopAnimName)
+    {
+      // the looped animation has been deleted: go back to the program
+      Serial.println("Looped animation not found, back to the program");
+      loopAnimName = "";
+    }
     return;
     // return "File not found ='" + path + "'";
   }
+  playingAnimName = path;
   newAnimLineTime = 0;
 
   updateAnim();

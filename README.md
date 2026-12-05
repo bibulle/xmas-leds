@@ -85,3 +85,28 @@ Pendant la mise à jour, l'animation s'arrête et la guirlande se remplit en ble
 
 - L'arbre est annoncé en mDNS sous `xmas-leds.local`. Si ce nom n'est pas trouvé, remplacer `upload_port` par l'adresse IP de l'arbre dans `platformio.ini` (ou `pio run -e ota -t upload --upload-port 192.168.x.y`).
 - Ne pas lancer `uploadfs` en OTA : cela remplace toute la partition LittleFS (animations, programme et configuration WiFi perdus).
+
+### Mode live (couleurs et effets sans upload)
+
+Le firmware sait jouer, en plus du programme, une animation en boucle ou un effet calculé directement sur l'ESP32. Toutes les routes répondent avec l'état courant en JSON (`{"mode":"effect","on":true,"effect":"rainbow","color":"FF0000",...}`), qui est aussi ajouté à `/getStatus`.
+
+| Route | Rôle |
+|---|---|
+| `GET /mode` | état courant |
+| `POST /mode?m=program` | le programme (`program.csv`), comme avant |
+| `POST /mode?m=file&name=Sparkle` | une animation en boucle |
+| `POST /mode?m=effect` | le dernier effet choisi |
+| `POST /effect?name=..&color=RRGGBB&color2=RRGGBB&speed=1-100` | choisit un effet (et passe en mode effet) ; chaque paramètre est optionnel |
+| `POST /brightness?v=0-255` | luminosité globale (255 = couleurs inchangées), appliquée à tout : programme, effets, analyse |
+
+Effets : `solid` (couleur unie), `breathing` (respiration), `twinkle` (scintillement de `color` sur un fond `color2`), `rainbow` (arc-en-ciel), `chase` (chenillard `color` / `color2`).
+
+- Les couleurs des effets se choisissent de `00` à `FF` et sont divisées par 7 avant d'être envoyées (comme le « divisor » des animations), pour ne pas dépasser l'alimentation.
+- `/anim/stop` et `/anim/start` éteignent et rallument, quel que soit le mode. `/anim/exec` joue une animation tout de suite puis repasse au programme.
+- Le mode, l'animation en boucle, l'effet et la luminosité sont gardés après un redémarrage.
+
+Par exemple :
+
+```bash
+curl -X POST 'http://xmas-leds.local/effect?name=twinkle&color=FFD080&color2=000020&speed=40'
+```

@@ -6,6 +6,8 @@
 #include "util.h"
 #include "strip.h"
 #include "responseUtils.h"
+#include "liveController.h"
+#include "live.h"
 
 WebServer server(80);
 File fsUploadFile;
@@ -45,6 +47,11 @@ void initServerWeb() {
     server.on("/anim/all", HTTP_DELETE, handleDeleteAllFiles);
     server.on("/anim/exec", handleExecAnim);
     server.on("/anim/rename", handleRenameAnim);
+    // live mode (#53)
+    server.on("/mode", HTTP_GET, handleGetMode);
+    server.on("/mode", HTTP_POST, handleSetMode);
+    server.on("/effect", handleSetEffect);
+    server.on("/brightness", handleSetBrightness);
 
     server.onNotFound([]() {
         if (!handleFileRead(server.uri())) {
@@ -81,6 +88,8 @@ void handleGetStatus()
   payload += String(LittleFS.usedBytes());
   payload += ",\"animOn\":";
   payload += !isStopAnimation();
+  payload += ",";
+  payload += live_statusFields();
   payload += "}";
   server.send(200, "text/json", payload);
 }
