@@ -2,7 +2,7 @@
 import { Component, ElementRef, Input, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatSelectChange, MatSelect, MatOption } from '@angular/material/select';
-import { Color, ImageAnimation, Led, LedAnimOption, LedAnimOptionColor, LedAnimOptionType, LedAnimation, Point } from '@xmas-leds/api-interfaces';
+import { ANIM_NAME_MAX, Color, ImageAnimation, Led, LedAnimOption, LedAnimOptionColor, LedAnimOptionType, LedAnimation, Point, cleanAnimName } from '@xmas-leds/api-interfaces';
 import { catchError, of } from 'rxjs';
 import { LedsService } from '../../leds/leds.service';
 import { NotificationService } from '../../notification/notification.service';
@@ -11,7 +11,7 @@ import { LedAnimationVertical } from '../led-animation-vertical';
 import { LedAnimationSparkle } from '../led-animation-sparkle';
 import { FileUploadService } from '../file-upload/file-upload.service';
 import { LedAnimationImage } from '../led-animation-image';
-import { MatFormField, MatLabel, MatInput, MatSuffix } from '@angular/material/input';
+import { MatFormField, MatHint, MatLabel, MatInput, MatSuffix } from '@angular/material/input';
 import { MatButton } from '@angular/material/button';
 import { PixelCanvasComponent } from '../pixel-canvas/pixel-canvas.component';
 
@@ -20,7 +20,7 @@ import { PixelCanvasComponent } from '../pixel-canvas/pixel-canvas.component';
     templateUrl: './animation-editor.component.html',
     styleUrls: ['./animation-editor.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MatFormField, MatLabel, MatSelect, MatOption, MatButton, MatInput, FormsModule, MatSuffix, ReactiveFormsModule, PixelCanvasComponent]
+    imports: [MatFormField, MatHint, MatLabel, MatSelect, MatOption, MatButton, MatInput, FormsModule, MatSuffix, ReactiveFormsModule, PixelCanvasComponent]
 })
 export class AnimationEditorComponent implements OnInit {
   private animationService = inject(AnimationService);
@@ -61,6 +61,12 @@ export class AnimationEditorComponent implements OnInit {
   ];
   selectedAnim: LedAnimation | undefined;
 
+  // name of the animation: chosen when saving, or to rename a saved animation
+  animName = '';
+  readonly nameMax = ANIM_NAME_MAX;
+  // animation to select once the list is refreshed (after a save or a rename)
+  private pendingSelect?: string;
+
   ngOnInit() {
     this.animationService.loadImageAnimations().then((value) => {
       if (value) {
@@ -82,9 +88,14 @@ export class AnimationEditorComponent implements OnInit {
   }
 
   selectAnimChange(event: MatSelectChange) {
-    console.log(event.value);
-    if (event.value) {
-      const anim: LedAnimation = event.value as LedAnimation;
+    this.selectAnim(event.value as LedAnimation | undefined);
+  }
+
+  selectAnim(anim: LedAnimation | undefined) {
+    this.selectedAnim = anim;
+    // a generator: empty name (automatic name), a saved animation: its name
+    this.animName = anim?.existOnBackend ? anim.titre : '';
+    if (anim) {
 
       // if translate option string to color
       anim.options
@@ -133,12 +144,16 @@ export class AnimationEditorComponent implements OnInit {
             this.animations.push(anim);
 
             this.animationService.sortAnimations(this.animations);
+            if (anim.titre === this.pendingSelect) {
+              this.pendingSelect = undefined;
+              this.selectAnim(anim);
+            }
             // console.log(this.animations);
           });
         }
       });
       if (!this.animations.find((v) => v.titre === this.selectedAnim?.titre)) {
-        this.selectedAnim = undefined;
+        this.selectAnim(undefined);
       }
     });
   }
@@ -176,6 +191,49 @@ export class AnimationEditorComponent implements OnInit {
       return this.selectedAnim.imageColorOptions;
     }
     return [];
+  }
+
+  // ------------------------------------------------------------------
+  // Name
+  // ------------------------------------------------------------------
+  get cleanedName(): string {
+    return cleanAnimName(this.animName);
+  }
+
+  // the hint under the name field
+  get nameHint(): string {
+    if (!this.cleanedName) {
+      return this.selectedAnim?.type ? `Automatique : ${this.selectedAnim.type}_0001…` : '';
+    }
+    if (this.cleanedName !== this.animName.trim()) {
+      return `→ ${this.cleanedName}`;
+    }
+    return '';
+  }
+
+  get canRename(): boolean {
+    return !!this.selectedAnim?.existOnBackend && !!this.cleanedName && this.cleanedName !== this.selectedAnim.titre;
+  }
+
+  async save() {
+    if (!this.selectedAnim?.saveFileToBackend) {
+      return;
+    }
+    // the saved animation is selected (it can be renamed or edited right away)
+    const name = await this.animationService.saveFileToBackend(this.selectedAnim, this.animName).catch(() => undefined);
+    if (name) {
+      this.pendingSelect = name;
+    }
+  }
+
+  async rename() {
+    if (!this.selectedAnim || !this.canRename) {
+      return;
+    }
+    const name = await this.animationService.renameAnimation(this.selectedAnim.titre, this.animName).catch(() => undefined);
+    if (name) {
+      this.pendingSelect = name;
+    }
   }
 
   calculateClicked() {

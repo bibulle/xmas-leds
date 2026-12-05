@@ -4,6 +4,7 @@ import { LedAnimationAbstract } from './led-animation-abstract';
 import { AnimationService } from './animation.service';
 
 export class LedAnimationImage extends LedAnimationAbstract {
+  override type = 'Image';
   tails: Led[][] = [];
   private animService: AnimationService;
 

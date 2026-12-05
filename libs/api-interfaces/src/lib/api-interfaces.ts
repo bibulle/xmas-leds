@@ -13,6 +13,10 @@ export class ApiReturn {
   images?: ImageAnimation[];
   program?: LedProgram;
   preview?: LedAnimPreview;
+  // name given by the server to a saved or renamed animation
+  name?: string;
+  // the action is done but something went wrong on the side (e.g. the tree did not answer)
+  warning?: string;
   // id_token?: string;
   // version?: Version;
   // user?: UserAPI;
@@ -182,8 +186,28 @@ export interface LedsEffectParams {
 
 export class savedAnimation {}
 
+// Animation names
+// The generators of the editor: their name is the default name of a new animation
+// (saved as <Type>_0001, <Type>_0002...), a saved animation can not take one of these names
+export const ANIM_TYPES = ['Vertical', 'Sparkle', 'Image'];
+export const ANIM_NAME_MAX = 40;
+
+// A name usable everywhere: in a file name, in program.csv ("<name> <count>", so no space)
+// and on the tree (LittleFS). Spaces become "_" (shown as spaces in the interface).
+export function cleanAnimName(name: string): string {
+  return (name ?? '')
+    .trim()
+    .replace(/\s+/g, '_')
+    .replace(/[^\p{L}\p{N}_-]/gu, '')
+    .replace(/_{2,}/g, '_')
+    .replace(/^[_-]+|[_-]+$/g, '')
+    .slice(0, ANIM_NAME_MAX);
+}
+
 export interface LedAnimation {
   titre: string;
+  // generator (one of ANIM_TYPES), undefined for an uploaded animation
+  type?: string;
   existOnBackend: boolean;
   existOnTree: boolean;
   lines: Line[];
@@ -196,7 +220,7 @@ export interface LedAnimation {
   initOptions?(): void;
   optionsChanged?(): boolean;
   mimicToTree?(): void;
-  saveFileToBackend?(): void;
+  saveFileToBackend?(name?: string): void;
   deleteFileFromBackend?(): void;
   visuFromBackend?(): void;
   // pushToTree?(): void;

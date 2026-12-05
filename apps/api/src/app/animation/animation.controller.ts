@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, FileTypeValidator, Get, HttpException, HttpStatus, Logger, MaxFileSizeValidator, Param, ParseFilePipe, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiReturn, Color, Led, LedAnimation, Line } from '@xmas-leds/api-interfaces';
-import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'fs';
+import { ANIM_TYPES, ApiReturn, Color, Led, LedAnimation, Line, cleanAnimName } from '@xmas-leds/api-interfaces';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'fs';
 import 'multer';
 import { diskStorage } from 'multer';
 import { LedsService } from '../leds/leds.service';
@@ -31,8 +31,9 @@ export class AnimationController {
       // Create the contents
       // console.log(lines);
       let content = '';
-      // add anim title
-      content += `# ${anim.titre}\r\n`;
+      // add the generator (the name can be anything, the editor needs it to edit the animation again)
+      const type = ANIM_TYPES.includes(anim.type) ? anim.type : AnimationService.typeFromHeader(anim.titre);
+      content += `# ${type ?? cleanAnimName(anim.titre)}\r\n`;
       // add anim options
       content += `# ${JSON.stringify(anim.options)}\r\n`;
       // add lines
@@ -86,23 +87,64 @@ export class AnimationController {
       //   return resolve({ ok: 'No need to save' });
       // }
 
-      anim.titre = anim.titre.replace(/_[0-9]*$/, '');
+      // the name chosen by the user, or <type>_000N (an existing animation is never overwritten)
+      const name = this.animationService.chooseSaveName(anim.titre, type);
+      this.logger.debug(`save anim '${anim.titre}' as '${name}'`);
+      writeFileSync(this.animationService.getFileName(name), Buffer.from(content));
 
-      // Save the csv
-      this.logger.debug(`trying to save anim '${anim.titre}'`);
-      // save previous file
-      let cpt = 1;
-      while (existsSync(this.animationService.getFileName(anim.titre, cpt))) {
-        cpt++;
-      }
-      writeFileSync(this.animationService.getFileName(anim.titre, cpt), Buffer.from(content));
-      // rename on the esp
-      // this.ledsService.renameAnim(basename(this.getFileName(anim.titre)), basename(this.getFileName(anim.titre, cpt))).catch((reason) => {
-      //   this.logger.error(reason);
-      // });
-
-      resolve({ ok: 'OK' });
+      resolve({ ok: 'OK', name });
     });
+  }
+
+  // ====================================
+  // route to rename an animation: on the server, in the program, and on the tree
+  // (the tree is optional: if it does not answer, the next "send to tree" puts it right)
+  // ====================================
+  @Post('/rename')
+  async renameAnim(@Body('from') from: string, @Body('to') to: string): Promise<ApiReturn> {
+    const name = cleanAnimName(to);
+    if (!from || !name) {
+      throw new HttpException('Nom invalide', HttpStatus.BAD_REQUEST);
+    }
+    if (ANIM_TYPES.includes(name)) {
+      throw new HttpException(`« ${name} » est réservé (nom d'un générateur)`, HttpStatus.BAD_REQUEST);
+    }
+    const fromFile = this.animationService.getFileName(from);
+    const toFile = this.animationService.getFileName(name);
+    if (!existsSync(fromFile)) {
+      throw new HttpException('Animation not found', HttpStatus.NOT_FOUND);
+    }
+    if (name === from) {
+      return { ok: 'Nothing to rename', name };
+    }
+    if (existsSync(toFile)) {
+      throw new HttpException(`Une animation s'appelle déjà « ${name} »`, HttpStatus.CONFLICT);
+    }
+
+    renameSync(fromFile, toFile);
+    const inProgram = this.animationService.renameInProgram(from, name);
+    this.logger.log(`anim '${from}' renamed '${name}'${inProgram ? ' (in the program too)' : ''}`);
+
+    // on the tree: rename the animation, and send the program again if it uses it
+    let warning: string | undefined;
+    if (!this.ledsService.transferring) {
+      try {
+        const onTree = (await this.ledsService.getAnimsFromStrip()).animations;
+        if (onTree.includes(from)) {
+          await this.ledsService.withRetry(`rename ${from}`, () => this.ledsService.renameAnim(from, name));
+        }
+        if (inProgram && existsSync(this.animationService.programFile)) {
+          await this.ledsService.uploadToStrip('program', this.animationService.programFile, false);
+        }
+      } catch (error) {
+        this.logger.warn(`rename on the tree failed: ${LedsService.treeErrorMessage(error)}`);
+        warning = `Renommée en ${name} sur le serveur, mais pas sur le sapin (${LedsService.treeErrorMessage(error)}) : renvoie le programme au sapin`;
+      }
+    } else {
+      warning = `Renommée en ${name} sur le serveur ; un envoi au sapin est en cours, renvoie le programme ensuite`;
+    }
+
+    return { ok: 'Renamed', name, warning };
   }
 
   // ====================================
@@ -339,6 +381,7 @@ export class AnimationController {
       const lines: Line[] = [];
       let options = [];
       const content = readFileSync(fileName).toString();
+      const type = AnimationService.typeFromHeader(content.split(/\r?\n/)[0]);
       content.split(/\r?\n/).forEach((lineStr, index) => {
         if (lineStr.startsWith('# ')) {
           if (index == 1) {
@@ -370,7 +413,7 @@ export class AnimationController {
         }
       });
 
-      resolve({ anim: { titre: name, existOnBackend: true, existOnTree: false, lines: lines, options: options } });
+      resolve({ anim: { titre: name, type, existOnBackend: true, existOnTree: false, lines: lines, options: options } });
     });
   }
 }

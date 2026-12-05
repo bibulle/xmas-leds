@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LedAnimationAbstract } from './led-animation-abstract';
 
 export class LedAnimationVertical extends LedAnimationAbstract {
+  override type = 'Vertical';
   tails: Led[][] = [];
 
   override options: LedAnimOption[] = [
