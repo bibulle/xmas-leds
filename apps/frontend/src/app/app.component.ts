@@ -2,7 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/cor
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { from, mergeMap } from 'rxjs';
 import { ConfigService } from './config.service';
-import { HeaderComponent } from './header/header.component';
+import { NavComponent } from './nav/nav.component';
 import { NotificationComponent } from './notification/notification.component';
 
 @Component({
@@ -10,7 +10,7 @@ import { NotificationComponent } from './notification/notification.component';
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [HeaderComponent, RouterOutlet, NotificationComponent]
+    imports: [NavComponent, RouterOutlet, NotificationComponent]
 })
 export class AppComponent implements OnInit {
   private route = inject(ActivatedRoute);

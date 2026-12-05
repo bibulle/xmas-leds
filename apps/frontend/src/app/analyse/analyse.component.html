@@ -1,13 +1,13 @@
 <div class="h-full flex flex-row">
   <div class="p-4 grow">
     <div class="flex justify-center">
-      <button mat-raised-button color="primary" class="mr-4 w-24" (click)="resetAnalyse()">Reset</button>
+      <button mat-raised-button color="primary" class="mr-4 w-24" (click)="resetAnalyse()">Recommencer</button>
       <button mat-raised-button color="accent" class="w-64" (click)="nextStepAnalyse()" [disabled]="advancement.status !== 0 && advancement.status !== 3">
         &nbsp;@if (advancement.status === 0) {
-        <span>Start analyse ({{ advancement.angle ? advancement.angle : 0 }}°)</span>
+        <span>Lancer la prise de vue ({{ advancement.angle ? advancement.angle : 0 }}°)</span>
       }
       @if (advancement.status === 3) {
-        <span>Save</span>
+        <span>Enregistrer</span>
       }
     </button>
   </div>
@@ -20,10 +20,10 @@
     </div>
   }
   @if (advancement.status === 2) {
-    <div class="state">Calculating</div>
+    <div class="state">Calcul en cours…</div>
   }
   @if (advancement.status === 4) {
-    <div class="state">Saving</div>
+    <div class="state">Enregistrement…</div>
   }
 </div>
 <div class="flex justify-center pt-4">

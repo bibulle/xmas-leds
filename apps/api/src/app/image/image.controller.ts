@@ -28,7 +28,7 @@ export class ImageController {
   ): Promise<StreamableFile> {
     return new Promise<StreamableFile>((resolve) => {
       if (!existsSync(this.getFileName(angle, index))) {
-        throw new HttpException('Capture not found', HttpStatus.NOT_FOUND);
+        throw new HttpException('Capture introuvable', HttpStatus.NOT_FOUND);
       }
 
       const file = createReadStream(this.getFileName(angle, index));

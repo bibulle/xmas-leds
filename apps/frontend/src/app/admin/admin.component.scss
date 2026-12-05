@@ -32,13 +32,13 @@
 
     p {
       margin-bottom: 16px;
-      color: rgba(0, 0, 0, 0.6);
+      color: var(--xl-muted);
     }
 
     mat-list {
       mat-list-item {
         mat-icon {
-          color: green;
+          color: var(--xl-ok);
         }
       }
     }

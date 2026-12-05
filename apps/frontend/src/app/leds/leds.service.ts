@@ -23,9 +23,9 @@ export class LedsService {
           if (data && data.ok) {
             resolve(data.ok);
           } else {
-            this.notificationService.launchNotif_ERROR('Cannot clear leds');
+            this.notificationService.launchNotif_ERROR('Impossible d\'éteindre les LED');
             console.error(data);
-            reject('Cannot clear leds');
+            reject('Impossible d\'éteindre les LED');
           }
         },
         error: (error) => {
@@ -54,9 +54,9 @@ export class LedsService {
             if (data && data.ok) {
               resolve(data.ok);
             } else {
-              this.notificationService.launchNotif_ERROR('Cannot switch on leds');
+              this.notificationService.launchNotif_ERROR('Impossible d\'allumer les LED');
               console.error(data);
-              reject('Cannot switch on leds');
+              reject('Impossible d\'allumer les LED');
             }
           },
           error: (error) => {
@@ -88,7 +88,7 @@ export class LedsService {
             if (data && data.ok) {
               resolve(data.ok);
             } else {
-              this.notificationService.launchNotif_ERROR('Cannot switch on leds');
+              this.notificationService.launchNotif_ERROR('Impossible d\'allumer les LED');
               console.error(data);
               reject('Cannot change leds');
             }
@@ -113,9 +113,9 @@ export class LedsService {
           if (data && data.animations) {
             resolve(data.animations);
           } else {
-            this.notificationService.launchNotif_ERROR('Cannot read animations');
+            this.notificationService.launchNotif_ERROR('Impossible de lire les animations');
             console.error(data);
-            reject('Cannot read animations');
+            reject('Impossible de lire les animations');
           }
         },
         error: (error) => {
@@ -134,7 +134,7 @@ export class LedsService {
           if (data && data.ok) {
             resolve(data.ok);
           } else {
-            this.notificationService.launchNotif_ERROR('Cannot read animations');
+            this.notificationService.launchNotif_ERROR('Impossible de lire les animations');
             console.error(data);
             reject('Cannot start/stop anims');
           }

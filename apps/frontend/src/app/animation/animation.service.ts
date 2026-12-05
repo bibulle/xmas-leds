@@ -48,7 +48,7 @@ export class AnimationService {
             resolve('done');
           } else {
             console.error(data);
-            this.notificationService.launchNotif_ERROR(`Cannot get anim from backend`);
+            this.notificationService.launchNotif_ERROR(`Impossible de lire l'animation sur le serveur`);
             reject('Cannot get anim from backend');
           }
         },
@@ -132,9 +132,9 @@ export class AnimationService {
               this.animationsListNeedRefresh.next(true);
               resolve(data.name ?? data.ok);
             } else {
-              this.notificationService.launchNotif_ERROR('Cannot save file');
+              this.notificationService.launchNotif_ERROR('Impossible d\'enregistrer le fichier');
               console.error(data);
-              reject('Cannot save file');
+              reject('Impossible d\'enregistrer le fichier');
             }
           },
           error: (error) => {
@@ -170,9 +170,9 @@ export class AnimationService {
               this.animationsListNeedRefresh.next(true);
               resolve(data.ok);
             } else {
-              this.notificationService.launchNotif_ERROR('Cannot save file');
+              this.notificationService.launchNotif_ERROR('Impossible d\'enregistrer le fichier');
               console.error(data);
-              reject('Cannot save file');
+              reject('Impossible d\'enregistrer le fichier');
             }
           },
           error: (error) => {
@@ -202,9 +202,9 @@ export class AnimationService {
               this.animationsListNeedRefresh.next(true);
               resolve(data.ok);
             } else {
-              this.notificationService.launchNotif_ERROR('Cannot send files');
+              this.notificationService.launchNotif_ERROR('Impossible d\'envoyer les fichiers');
               console.error(data);
-              reject('Cannot send files');
+              reject('Impossible d\'envoyer les fichiers');
             }
           },
           error: (error) => {
@@ -224,8 +224,8 @@ export class AnimationService {
             resolve(data.program);
           } else {
             console.error(data);
-            this.notificationService.launchNotif_ERROR('Cannot read program');
-            reject('Cannot read program');
+            this.notificationService.launchNotif_ERROR('Impossible de lire le programme');
+            reject('Impossible de lire le programme');
           }
         },
         error: (error) => {
@@ -248,7 +248,7 @@ export class AnimationService {
             resolve(data.ok);
           } else {
             console.error(data);
-            this.notificationService.launchNotif_ERROR(`Cannot delete file`);
+            this.notificationService.launchNotif_ERROR(`Impossible de supprimer le fichier`);
             reject('Cannot delete file');
           }
         },
@@ -269,8 +269,8 @@ export class AnimationService {
             resolve(data.animations);
           } else {
             console.error(data);
-            this.notificationService.launchNotif_ERROR('Cannot read animations');
-            reject('Cannot read animations');
+            this.notificationService.launchNotif_ERROR('Impossible de lire les animations');
+            reject('Impossible de lire les animations');
           }
         },
         error: (error) => {
@@ -309,7 +309,7 @@ export class AnimationService {
             resolve(newAnim);
           } else {
             console.error(data);
-            this.notificationService.launchNotif_ERROR(`Cannot get anim from backend`);
+            this.notificationService.launchNotif_ERROR(`Impossible de lire l'animation sur le serveur`);
             reject('Cannot get anim from backend');
           }
         },

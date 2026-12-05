@@ -1,0 +1,61 @@
+<ng-template #icon let-name>
+  <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    @switch (name) {
+      @case ('remote') {
+        <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3" />
+      }
+      @case ('studio') {
+        <path d="M4 20l4-1 11-11-3-3L5 16z" /><path d="M14 6l3 3" />
+      }
+      @case ('program') {
+        <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" />
+      }
+      @case ('calibration') {
+        <path d="M3 8V5a2 2 0 012-2h3M16 3h3a2 2 0 012 2v3M21 16v3a2 2 0 01-2 2h-3M8 21H5a2 2 0 01-2-2v-3" /><circle cx="12" cy="12" r="3" />
+      }
+      @case ('settings') {
+        <circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+      }
+    }
+  </svg>
+</ng-template>
+
+<ng-template #logo>
+  <a routerLink="/remote" class="logo" aria-label="Xmas-leds, accueil">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 2l3 5h-2l4 6h-2.5l4.5 7H5l4.5-7H7l4-6H9z" /><path d="M12 20v2" />
+    </svg>
+    <span>Xmas-leds</span>
+  </a>
+</ng-template>
+
+<!-- large screen -->
+<nav class="sidebar" aria-label="Navigation principale">
+  <ng-container *ngTemplateOutlet="logo" />
+  <div class="links">
+    @for (link of links; track link.path) {
+      <a [routerLink]="link.path" routerLinkActive="active" #rla="routerLinkActive" [attr.aria-current]="rla.isActive ? 'page' : null">
+        <ng-container *ngTemplateOutlet="icon; context: { $implicit: link.icon }" />
+        <span>{{ link.label }}</span>
+      </a>
+    }
+  </div>
+  <div class="bottom">
+    <xmas-leds-status />
+    <div class="version">v{{ version }}</div>
+  </div>
+</nav>
+
+<!-- phone -->
+<header class="topbar">
+  <ng-container *ngTemplateOutlet="logo" />
+  <xmas-leds-status [compact]="true" />
+</header>
+<nav class="tabbar" aria-label="Navigation principale">
+  @for (link of links; track link.path) {
+    <a [routerLink]="link.path" routerLinkActive="active" #rla="routerLinkActive" [attr.aria-current]="rla.isActive ? 'page' : null">
+      <ng-container *ngTemplateOutlet="icon; context: { $implicit: link.icon }" />
+      <span>{{ link.short }}</span>
+    </a>
+  }
+</nav>

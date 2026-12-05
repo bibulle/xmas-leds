@@ -45,7 +45,7 @@ export class GeometryController {
 
       // Always save when using base file (to apply cleaning phases)
       if (currentCSV === csv && !shouldUseBase) {
-        return resolve({ ok: 'No need to save' });
+        return resolve({ ok: 'Rien à enregistrer' });
       }
 
       this.logger.debug('trying to save points');
@@ -69,7 +69,7 @@ export class GeometryController {
   async getPoints(@Res({ passthrough: true }) res): Promise<StreamableFile> {
     return new Promise<StreamableFile>((resolve) => {
       if (!existsSync(this.getFileName())) {
-        throw new HttpException('Capture not found', HttpStatus.NOT_FOUND);
+        throw new HttpException('Capture introuvable', HttpStatus.NOT_FOUND);
       }
 
       const file = createReadStream(this.getFileName());
@@ -84,7 +84,7 @@ export class GeometryController {
   async getPointsJson(): Promise<ApiReturn> {
     return new Promise<ApiReturn>((resolve) => {
       if (!existsSync(this.getFileName())) {
-        throw new HttpException('Capture not found', HttpStatus.NOT_FOUND);
+        throw new HttpException('Capture introuvable', HttpStatus.NOT_FOUND);
       }
 
       const points: Point[] = [];
@@ -94,7 +94,7 @@ export class GeometryController {
           // console.log(line);
           const values = line.split(/,/);
           if (values.length != 4) {
-            throw new HttpException(`File format not correct (line ${index})`, HttpStatus.INTERNAL_SERVER_ERROR);
+            throw new HttpException(`Format de fichier incorrect (ligne ${index})`, HttpStatus.INTERNAL_SERVER_ERROR);
           }
           points.push(new Point(+values[1], +values[2], +values[3]));
         }

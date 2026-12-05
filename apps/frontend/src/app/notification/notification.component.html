@@ -1,5 +1,11 @@
-@for (notif of notifs; track notif) {
-  <div class="notif">
-    <div [className]="notif.level">{{notif.msg}}</div>
-  </div>
-}
+<div class="stack" role="status" aria-live="polite">
+  @for (notif of notifs; track notif.id) {
+    <div class="toast" [class]="'toast ' + kind(notif)">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="msg">{{ notif.msg }}</span>
+      <button type="button" class="close" (click)="close(notif)" aria-label="Fermer la notification">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  }
+</div>
