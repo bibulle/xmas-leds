@@ -40,11 +40,8 @@ button:active{transform:scale(.96)}
 .tiles button{min-height:70px;padding:10px;background:#263238;color:#fff;font-weight:600}
 .tiles button{overflow-wrap:anywhere}
 .tiles button.active{outline:4px solid #ffd54f;outline-offset:-4px}
-.tiles button.prog{outline:4px dashed #fff;outline-offset:-6px}
-.tiles button.prog:after{content:' 🔄'}
 .sub{display:block;font-size:.75rem;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #msg{display:none;background:#fff3cd;border-radius:12px;padding:10px;margin-bottom:10px}
-small{display:block;text-align:center;margin-top:24px;opacity:.6}
 </style>
 </head>
 <body>
@@ -64,7 +61,6 @@ small{display:block;text-align:center;margin-top:24px;opacity:.6}
 <div class="row" id="speedRow">🐢<input id="speed" type="range" min="1" max="100" onchange="post('/effect?speed='+this.value)">🐇</div>
 <h2>Animations</h2>
 <div class="tiles" id="anims"></div>
-<small>Télécommande de secours (sans le serveur)</small>
 </main>
 <script>
 var COLORS=['FF0000','FF6000','FFC000','00FF00','00FFC0','0080FF','0000FF','8000FF','FF0080','FFB060','FFFFFF'];
@@ -100,7 +96,7 @@ function render(s){
   b=$('effects').querySelectorAll('button');
   for(i=0;i<b.length;i++)b[i].className=on()&&s.mode==='effect'&&s.effect===EFFECTS[i][0]?'active':'';
   b=$('anims').querySelectorAll('button');
-  for(i=0;i<b.length;i++)b[i].className=on()&&s.mode==='file'&&s.file===anims[i]?'active':(prog&&prog===anims[i]?'prog':'');
+  for(i=0;i<b.length;i++)b[i].className=on()&&s.mode==='file'&&s.file===anims[i]||prog&&prog===anims[i]?'active':'';
 }
 function build(){
   COLORS.forEach(function(c){var b=document.createElement('button');b.style.background='#'+c;b.setAttribute('aria-label','Couleur '+c);b.onclick=function(){color(c)};$('colors').appendChild(b)});

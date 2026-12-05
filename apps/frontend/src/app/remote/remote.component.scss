@@ -274,14 +274,6 @@ button {
   }
 }
 
-.admin-link {
-  display: block;
-  margin-top: 28px;
-  text-align: center;
-  font-size: 0.85rem;
-  color: #2e7d32;
-  opacity: 0.7;
-}
 
 // "playing now" badge on the active tile
 .tile.active::after {
@@ -295,25 +287,6 @@ button {
   background: #ffd54f;
   color: #333;
   font-size: 14px;
-  line-height: 28px;
-  text-align: center;
-}
-
-// animation played by the program (automatic mode): the program goes on after it
-.tile.in-program {
-  outline: 4px dashed #ffffff;
-  outline-offset: -6px;
-}
-.tile.in-program::after {
-  content: '🔄';
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: white;
-  font-size: 15px;
   line-height: 28px;
   text-align: center;
 }

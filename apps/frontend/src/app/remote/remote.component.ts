@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
-import { RouterLink } from '@angular/router';
 import { LedsEffect, LedsStatus, Point } from '@xmas-leds/api-interfaces';
 import { Subscription } from 'rxjs';
 import { LedsService } from '../leds/leds.service';
@@ -24,7 +23,7 @@ interface EffectTile {
   templateUrl: './remote.component.html',
   styleUrl: './remote.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MatIcon, MatSlider, MatSliderThumb, RouterLink, AnimPreviewComponent],
+  imports: [MatIcon, MatSlider, MatSliderThumb, AnimPreviewComponent],
 })
 export class RemoteComponent implements OnInit, OnDestroy {
   private remoteService = inject(RemoteService);

@@ -72,7 +72,7 @@
   <h2>Animations</h2>
   <section class="tiles">
     @for (a of animations; track a) {
-      <button class="tile anim" [class.active]="isAnimActive(a)" [class.in-program]="isAnimInProgram(a)" [style.background]="animGradient(a)" (click)="playAnim(a)">
+      <button class="tile anim" [class.active]="isAnimActive(a) || isAnimInProgram(a)" [style.background]="animGradient(a)" (click)="playAnim(a)">
         <div class="sparkles"></div>
         <xmas-leds-anim-preview [name]="a" [points]="points"></xmas-leds-anim-preview>
         <span class="name">{{ label(a) }}</span>
@@ -81,6 +81,4 @@
       <p class="empty">Aucune animation sur le sapin</p>
     }
   </section>
-
-  <a class="admin-link" routerLink="/prog">Réglages</a>
 </div>
