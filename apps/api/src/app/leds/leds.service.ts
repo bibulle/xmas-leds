@@ -1,6 +1,6 @@
 import { HttpService } from '@nestjs/axios';
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { Led, LedsStatus } from '@xmas-leds/api-interfaces';
+import { Led, LedsEffectParams, LedsMode, LedsStatus } from '@xmas-leds/api-interfaces';
 import { existsSync, readFileSync } from 'fs';
 import { ConfigService } from '@nestjs/config';
 import { lastValueFrom, map } from 'rxjs';
@@ -243,6 +243,44 @@ export class LedsService {
       });
     });
   }
+  // ====================================
+  // Live mode (firmware #53)
+  // ====================================
+  async setMode(mode: LedsMode, name?: string): Promise<void> {
+    await this.liveCall('/mode', { m: mode, ...(name ? { name } : {}) });
+  }
+
+  async setEffect(effect: LedsEffectParams): Promise<void> {
+    const params: Record<string, string | number> = {};
+    if (effect.name) params['name'] = effect.name;
+    if (effect.color) params['color'] = effect.color;
+    if (effect.color2) params['color2'] = effect.color2;
+    if (effect.speed) params['speed'] = effect.speed;
+    await this.liveCall('/effect', params);
+  }
+
+  async setBrightness(value: number): Promise<void> {
+    await this.liveCall('/brightness', { v: value });
+  }
+
+  // POST to the tree, the ESP32 errors ({"error":{"code":404,"message":"FileNotFound"}}) are kept
+  private async liveCall(path: string, params: Record<string, string | number>): Promise<void> {
+    const url = `http://${this._configService.get('LEDS_IP')}${path}`;
+    try {
+      await lastValueFrom(this.httpService.post(url, null, { params, timeout: 4000 }));
+    } catch (error) {
+      const espError = error?.response?.data?.error;
+      if (espError?.message) {
+        throw new HttpException(espError.message, error.response.status || HttpStatus.BAD_REQUEST);
+      }
+      if (error?.response?.status === 404) {
+        throw new HttpException('The tree firmware is too old (no live mode)', HttpStatus.NOT_IMPLEMENTED);
+      }
+      this.logger.error(`${error.message} (${path})`);
+      throw new HttpException(`Cannot connect to Strip (${error.message})`, HttpStatus.SERVICE_UNAVAILABLE);
+    }
+  }
+
   startAnims(): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       this.httpService.get<string>(`http://${this._configService.get('LEDS_IP')}/anim/start`, { timeout: 4000 }).subscribe({

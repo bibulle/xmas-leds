@@ -55,6 +55,24 @@ id,x,y,z
 La premier ligne se lit :
 Pendant 200 milisecondes, mettre la led 0 plein vert, la led 1 pareil, ...
 
+## Télécommande
+
+La page d'accueil de l'interface (`/remote`) est une télécommande pensée pour un téléphone : allumer / éteindre, « Surprise ! » (une animation au hasard), retour au programme automatique, luminosité, couleurs, effets et animations en gros boutons. Les réglages du créateur restent dans le menu (et le lien « Réglages » en bas de page).
+
+Elle demande un firmware avec le mode live (voir plus bas) et passe par l'API :
+
+| Route | Corps JSON |
+|---|---|
+| `GET /api/remote/state` | |
+| `POST /api/remote/anim` | `{"name":"Neige"}` (en boucle) |
+| `POST /api/remote/random` | |
+| `POST /api/remote/effect` | `{"name":"twinkle","color":"FFD080","color2":"000020","speed":40}` (tout est optionnel) |
+| `POST /api/remote/brightness` | `{"value":128}` |
+| `POST /api/remote/mode` | `{"mode":"program"}` ou `{"mode":"effect"}` |
+| `POST /api/remote/power` | `{"on":true}` |
+
+Chaque route renvoie le nouvel état du sapin (`{"status":{...}}`), aussi envoyé à toutes les pages ouvertes par le WebSocket.
+
 ## Firmware ESP32
 
 Le firmware est dans `xmas-leds-esp32` (PlatformIO, carte ESP32-S3 16 Mo).

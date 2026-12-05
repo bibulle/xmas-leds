@@ -8,9 +8,10 @@ import { ImageModule } from './image/image.module';
 import { LedsModule } from './leds/leds.module';
 import { ProgramModule } from './program/program.module';
 import { AdminModule } from './admin/admin.module';
+import { RemoteModule } from './remote/remote.module';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), ImageModule, LedsModule, GeometryModule, AnimationModule, ProgramModule, AdminModule],
+  imports: [ScheduleModule.forRoot(), ImageModule, LedsModule, GeometryModule, AnimationModule, ProgramModule, AdminModule, RemoteModule],
   controllers: [AppController],
   providers: [],
 })

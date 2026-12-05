@@ -4,9 +4,11 @@ import { NotFoundComponent } from './not-found/not-found.component';
 import { VisuComponent } from './visu/visu.component';
 import { ProgComponent } from './prog/prog.component';
 import { AdminComponent } from './admin/admin.component';
+import { RemoteComponent } from './remote/remote.component';
 
 export const appRoutes: Route[] = [
-  { path: '', redirectTo: '/prog', pathMatch: 'full' },
+  { path: '', redirectTo: '/remote', pathMatch: 'full' },
+  { path: 'remote', component: RemoteComponent, data: { label: 'Télécommande', menu: true } },
   { path: 'calc', component: VisuComponent, data: { label: 'Calcul', menu: true } },
   { path: 'prog', component: ProgComponent, data: { label: 'Programme', menu: true } },
   { path: 'analyze', component: AnalyzeComponent, data: { label: 'Analyse', menu: true } },

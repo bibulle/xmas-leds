@@ -1,0 +1,297 @@
+:host {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.remote {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px 12px 32px;
+  box-sizing: border-box;
+  transition: opacity 0.2s;
+
+  &.busy {
+    opacity: 0.75;
+  }
+}
+
+h2 {
+  margin: 20px 4px 8px;
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: #1b5e20;
+}
+
+.banner {
+  background: #fff3cd;
+  border: 1px solid #e0b252;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    transform: scale(0.96);
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.emoji {
+  font-size: 1.8rem;
+  line-height: 1;
+
+  &.small {
+    font-size: 1.4rem;
+  }
+}
+
+// --- top buttons ---
+.top {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.big {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 92px;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 20px;
+  background: white;
+  color: #333;
+  font-size: 0.95rem;
+  font-weight: 500;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  overflow-wrap: anywhere;
+
+  mat-icon {
+    font-size: 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  &.power {
+    background: #616161;
+    color: white;
+    &.on {
+      background: #c62828;
+    }
+  }
+  &.surprise {
+    background: #ffca28;
+  }
+  &.program.active {
+    outline: 4px solid #2e7d32;
+  }
+}
+
+// --- sliders ---
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 4px 12px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+
+  .grow {
+    flex: 1;
+  }
+}
+
+// --- colors ---
+.colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 10px;
+}
+
+.swatch {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+
+  &.active {
+    outline: 4px solid #1b5e20;
+    outline-offset: 2px;
+  }
+
+  &.free {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+    color: white;
+
+    input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+  }
+}
+
+// --- tiles (effects and animations) ---
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 40vw), 1fr));
+  gap: 10px;
+}
+
+.tile {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 110px;
+  padding: 10px;
+  border-radius: 20px;
+  background: #263238;
+  color: white;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+
+  .name {
+    position: relative;
+    font-size: 1.05rem;
+    font-weight: 500;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  }
+  .emoji {
+    position: relative;
+  }
+
+  &.active {
+    outline: 5px solid #ffd54f;
+    outline-offset: -5px;
+  }
+}
+
+.empty {
+  grid-column: 1 / -1;
+  opacity: 0.6;
+}
+
+// animated previews of the effects (--c = current color)
+.preview {
+  position: absolute;
+  inset: 0;
+  opacity: 0.85;
+}
+.fx-solid {
+  background: var(--c);
+}
+.fx-breathing {
+  background: var(--c);
+  animation: breathing 3s ease-in-out infinite;
+}
+.fx-twinkle {
+  background-color: #10142a;
+  background-image: radial-gradient(circle, var(--c) 0 3px, transparent 4px), radial-gradient(circle, var(--c) 0 2px, transparent 3px);
+  background-size: 28px 28px, 19px 19px;
+  background-position: 0 0, 9px 11px;
+  animation: twinkle 1.6s steps(2) infinite;
+}
+.fx-rainbow {
+  background: linear-gradient(90deg, red, orange, yellow, lime, cyan, blue, magenta, red);
+  background-size: 200% 100%;
+  animation: slide 3s linear infinite;
+}
+.fx-chase {
+  background: repeating-linear-gradient(90deg, var(--c) 0 20px, #10142a 20px 40px);
+  background-size: 40px 100%;
+  animation: chase 0.8s linear infinite;
+}
+
+@keyframes breathing {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes twinkle {
+  50% {
+    background-position: 14px 7px, 3px 15px;
+  }
+}
+@keyframes slide {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes chase {
+  to {
+    background-position: 40px 0;
+  }
+}
+
+// light sparkles on the animation tiles
+.sparkles {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 2px, transparent 3px);
+  background-size: 34px 34px;
+  animation: twinkle 2.2s steps(2) infinite;
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview,
+  .sparkles {
+    animation: none;
+  }
+}
+
+.admin-link {
+  display: block;
+  margin-top: 28px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #2e7d32;
+  opacity: 0.7;
+}
+
+// "playing now" badge on the active tile
+.tile.active::after {
+  content: '▶';
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ffd54f;
+  color: #333;
+  font-size: 14px;
+  line-height: 28px;
+  text-align: center;
+}
