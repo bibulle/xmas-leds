@@ -47,9 +47,9 @@
       </div>
     }
 
-    @if (state === 'online') {
-      <button type="button" class="toggle" (click)="toggleAnims()" [attr.aria-pressed]="!!ledStatus?.animOn">
-        {{ ledStatus?.animOn ? 'Arrêter les animations' : 'Lancer les animations' }}
+    @if (state === 'online' && !onRemote) {
+      <button type="button" class="toggle" (click)="togglePower()" [attr.aria-pressed]="isOn">
+        {{ isOn ? 'Éteindre le sapin' : 'Allumer le sapin' }}
       </button>
     }
   </section>

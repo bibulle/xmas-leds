@@ -1,4 +1,21 @@
 <div class="remote" [class.busy]="busy">
+  <header class="head">
+    <div>
+      <h1>Télécommande</h1>
+      <p>Ce qui joue maintenant, et tout pour le changer en un geste.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="xl-btn" (click)="surprise()" [disabled]="animations.length === 0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>
+        Surprise
+      </button>
+      <button type="button" class="xl-btn primary" (click)="togglePower()" [attr.aria-pressed]="isOn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.4 6.4a8 8 0 1011.2 0" /></svg>
+        {{ isOn ? 'Éteindre le sapin' : 'Allumer le sapin' }}
+      </button>
+    </div>
+  </header>
+
   @if (unreachable) {
     <div class="banner">Le sapin ne répond pas : est-il allumé et connecté au WiFi ?</div>
   } @else if (status && !treeDefined) {
@@ -7,78 +24,128 @@
     <div class="banner">Le firmware du sapin est trop ancien pour la télécommande : il faut le mettre à jour.</div>
   }
 
-  <!-- On / off, program, surprise -->
   <section class="top">
-    <button class="big power" [class.on]="isOn" (click)="togglePower()" [attr.aria-pressed]="isOn">
-      <mat-icon>power_settings_new</mat-icon>
-      <span>{{ isOn ? 'Éteindre' : 'Allumer' }}</span>
-    </button>
-    <button class="big surprise" (click)="surprise()" [disabled]="animations.length === 0">
-      <span class="emoji">🎲</span>
-      <span>Surprise !</span>
-    </button>
-    <button class="big program" [class.active]="isOn && status?.mode === 'program'" (click)="backToProgram()">
-      <mat-icon>autorenew</mat-icon>
-      <span>Automatique</span>
-      @if (programAnim) {
-        <span class="playing">{{ label(programAnim) }}</span>
-      }
-    </button>
-  </section>
+    <!-- What plays right now -->
+    <div class="xl-card live" aria-label="En direct">
+      <div class="screen" role="img" [attr.aria-label]="'Aperçu : ' + liveTitle">
+        @if (mode === 'effect' && currentEffect) {
+          <div [class]="'xl-fx xl-fx-' + currentEffect.name" [style.--c]="css(color)"></div>
+        } @else if (liveAnim) {
+          @for (name of [liveAnim]; track name) {
+            <xmas-leds-anim-preview [name]="name" [points]="points" [dotScale]="1.6"></xmas-leds-anim-preview>
+          }
+        } @else if (!isOn) {
+          <svg class="off" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 5h-2l4 6h-2.5l4.5 7H5l4.5-7H7l4-6H9z" /><path d="M12 20v2" /></svg>
+        }
+      </div>
+      <div class="info">
+        <div class="kicker" [class.idle]="!isOn">
+          <span class="dot" aria-hidden="true"></span>
+          {{ isOn ? 'En direct' + (modeLabel ? ' · ' + modeLabel : '') : 'Éteint' }}
+        </div>
+        <div>
+          <div class="title">{{ liveTitle }}</div>
+          <div class="sub">{{ liveSubtitle }}</div>
+        </div>
+        <div class="steps">
+          <button type="button" class="round" (click)="step(-1)" [disabled]="animations.length === 0" aria-label="Animation précédente" title="Animation précédente">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M19 5L9 12l10 7zM5 5v14" /></svg>
+          </button>
+          <button type="button" class="round" (click)="step(1)" [disabled]="animations.length === 0" aria-label="Animation suivante" title="Animation suivante">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14" /></svg>
+          </button>
+          @if (mode !== 'program') {
+            <button type="button" class="link" (click)="setMode('program')">Reprendre le programme</button>
+          }
+        </div>
+        <div class="sliders">
+          <div class="slider">
+            <div class="row"><span>Luminosité</span><span>{{ brightnessPercent }} %</span></div>
+            <mat-slider min="5" max="255" step="1" aria-label="Luminosité">
+              <input matSliderThumb [value]="brightness" (valueChange)="changeBrightness($event)" />
+            </mat-slider>
+          </div>
+          @if (currentEffect && currentEffect.name !== 'solid') {
+            <div class="slider">
+              <div class="row"><span>Vitesse</span><span>{{ speed }} %</span></div>
+              <mat-slider min="1" max="100" step="1" aria-label="Vitesse">
+                <input matSliderThumb [value]="speed" (valueChange)="changeSpeed($event)" />
+              </mat-slider>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
 
-  <!-- Brightness -->
-  <section class="slider-row">
-    <mat-icon>brightness_low</mat-icon>
-    <mat-slider min="5" max="255" step="1" class="grow" aria-label="Luminosité">
-      <input matSliderThumb [value]="brightness" (valueChange)="changeBrightness($event)" />
-    </mat-slider>
-    <mat-icon>brightness_high</mat-icon>
+    <!-- Mode, ambiances, colors -->
+    <div class="xl-card controls">
+      <div class="modes" role="radiogroup" aria-label="Mode">
+        @for (m of modes; track m.mode) {
+          <button type="button" role="radio" [attr.aria-checked]="mode === m.mode" [class.on]="mode === m.mode" (click)="setMode(m.mode)" [disabled]="m.mode === 'file' && animations.length === 0">
+            {{ m.label }}
+          </button>
+        }
+      </div>
+      <div class="group">
+        <h2 class="xl-label">Ambiances</h2>
+        <div class="effects">
+          @for (e of effects; track e.name) {
+            <button type="button" [class.on]="isEffectActive(e.name)" [attr.aria-pressed]="isEffectActive(e.name)" (click)="playEffect(e)">
+              <span class="swatch" [class.rainbow]="!e.usesColor" [style.background]="e.usesColor ? css(color) : null" aria-hidden="true"></span>
+              {{ e.label }}
+            </button>
+          }
+        </div>
+      </div>
+      <div class="group">
+        <h2 class="xl-label">Couleur</h2>
+        <div class="colors">
+          @for (c of colors; track c.hex) {
+            <button type="button" class="color" [style.background]="css(c.hex)" [class.on]="isColorActive(c.hex)" [attr.aria-pressed]="isColorActive(c.hex)" (click)="chooseColor(c.hex)" [attr.aria-label]="'Couleur ' + c.name" [attr.title]="c.name"></button>
+          }
+          <label class="color free" title="Autre couleur">
+            <input type="color" [value]="css(color)" (change)="chooseColor($any($event.target).value)" aria-label="Autre couleur" />
+            <span aria-hidden="true">+</span>
+          </label>
+        </div>
+      </div>
+    </div>
   </section>
-
-  <!-- Colors -->
-  <h2>Couleurs</h2>
-  <section class="colors">
-    @for (c of colors; track c) {
-      <button class="swatch" [style.background]="css(c)" [class.active]="isColorActive(c)" (click)="chooseColor(c)" [attr.aria-label]="'Couleur ' + c"></button>
-    }
-    <label class="swatch free" aria-label="Autre couleur">
-      <input type="color" [value]="css(color)" (change)="chooseColor($any($event.target).value)" />
-      <mat-icon>palette</mat-icon>
-    </label>
-  </section>
-
-  <!-- Effects computed on the tree -->
-  <h2>Effets</h2>
-  <section class="tiles">
-    @for (e of effects; track e.name) {
-      <button class="tile effect" [class.active]="isEffectActive(e.name)" (click)="playEffect(e)">
-        <div class="preview" [class]="'preview fx-' + e.name" [style.--c]="css(color)"></div>
-        <span class="emoji">{{ e.icon }}</span>
-        <span class="name">{{ e.label }}</span>
-      </button>
-    }
-  </section>
-  @if (currentEffect && currentEffect.name !== 'solid') {
-    <section class="slider-row">
-      <span class="emoji small">🐢</span>
-      <mat-slider min="1" max="100" step="1" class="grow" aria-label="Vitesse">
-        <input matSliderThumb [value]="speed" (valueChange)="changeSpeed($event)" />
-      </mat-slider>
-      <span class="emoji small">🐇</span>
-    </section>
-  }
 
   <!-- Animations stored on the tree -->
-  <h2>Animations</h2>
-  <section class="tiles">
-    @for (a of animations; track a) {
-      <button class="tile anim" [class.active]="isAnimActive(a) || isAnimInProgram(a)" [style.background]="animGradient(a)" (click)="playAnim(a)">
-        <div class="sparkles"></div>
-        <xmas-leds-anim-preview [name]="a" [points]="points"></xmas-leds-anim-preview>
-        <span class="name">{{ label(a) }}</span>
-      </button>
-    } @empty {
-      <p class="empty">Aucune animation sur le sapin</p>
-    }
+  <section class="library">
+    <div class="lib-head">
+      <h2>Animations <span class="count">{{ animations.length }}</span></h2>
+      <div class="filters">
+        <label class="xl-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <input type="search" placeholder="Rechercher" aria-label="Rechercher une animation" [value]="search" (input)="setSearch($any($event.target).value)" />
+        </label>
+      </div>
+    </div>
+    <div class="grid">
+      @for (a of shownAnimations; track a) {
+        <button type="button" class="anim" [class.on]="isAnimLive(a)" [attr.aria-pressed]="isAnimLive(a)" (click)="playAnim(a)">
+          <span class="thumb">
+            <xmas-leds-anim-preview [name]="a" [points]="points" (loadedPreview)="onPreview(a, $event)"></xmas-leds-anim-preview>
+            @if (isAnimLive(a)) {
+              <span class="badge">En cours</span>
+            }
+          </span>
+          <span class="meta">
+            <span class="name" [attr.title]="label(a)">{{ label(a) }}</span>
+            <span class="dur">{{ duration(a) }}</span>
+          </span>
+        </button>
+      } @empty {
+        <p class="empty">
+          @if (animations.length === 0) {
+            Aucune animation sur le sapin : envoyez un programme depuis la page Programme.
+          } @else {
+            Aucune animation ne correspond.
+          }
+        </p>
+      }
+    </div>
   </section>
 </div>

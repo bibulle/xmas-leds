@@ -71,5 +71,5 @@ export function buildAnimPreview(content: string): LedAnimPreview {
   const factor = max > 0 ? 255 / max : 1;
 
   const frames = raw.map((frame) => Buffer.from(frame.map((v) => Math.min(255, Math.round(v * factor)))).toString('base64'));
-  return { frameMs, leds, frames };
+  return { frameMs, leds, frames, durationMs: total };
 }

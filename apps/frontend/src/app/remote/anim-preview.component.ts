@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, inject, input, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, inject, input, output, viewChild } from '@angular/core';
 import { LedAnimPreview, Point } from '@xmas-leds/api-interfaces';
 import { RemoteService } from './remote.service';
 
@@ -34,6 +34,11 @@ export class AnimPreviewComponent implements AfterViewInit, OnDestroy {
 
   name = input.required<string>();
   points = input<Point[]>([]);
+  // room left at the bottom (for a name written over the preview), in css pixels
+  bottom = input(0);
+  // dot size factor (bigger on the large live preview)
+  dotScale = input(1);
+  loadedPreview = output<LedAnimPreview>();
 
   private canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
@@ -76,6 +81,7 @@ export class AnimPreviewComponent implements AfterViewInit, OnDestroy {
     }
     this.frames = this.preview.frames.map((f) => Uint8Array.from(atob(f), (c) => c.charCodeAt(0)));
     this.loaded = true;
+    this.loadedPreview.emit(this.preview);
     if (this.visible || !this.observer) this.start();
   }
 
@@ -131,7 +137,7 @@ export class AnimPreviewComponent implements AfterViewInit, OnDestroy {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#0d1321';
+    ctx.fillStyle = '#0b0f14';
     ctx.fillRect(0, 0, w, h);
     if (this.positionsFrom !== this.points().length && this.preview) {
       this.positions = this.layout(this.preview.leds);
@@ -142,11 +148,11 @@ export class AnimPreviewComponent implements AfterViewInit, OnDestroy {
 
     // keep the tree proportions in the middle of the tile, leave room for the name at the bottom
     const pad = 8 * ratio;
-    const areaH = h - pad - 36 * ratio;
+    const areaH = h - 2 * pad - this.bottom() * ratio;
     const size = Math.min(w - 2 * pad, areaH);
     const left = (w - size) / 2;
     const top = pad;
-    const radius = Math.max(1.5 * ratio, (size / Math.sqrt(this.positions.length)) * 0.22);
+    const radius = Math.max(1.5 * ratio, (size / Math.sqrt(this.positions.length)) * 0.22 * this.dotScale());
 
     this.positions.forEach((p, i) => {
       const r = frame[i * 3];

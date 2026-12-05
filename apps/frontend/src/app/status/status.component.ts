@@ -1,5 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy, inject, Input } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
 import { LedsStatus } from '@xmas-leds/api-interfaces';
+import { filter } from 'rxjs';
 import { LedsService } from '../leds/leds.service';
 import { StatusService } from './status.service';
 
@@ -16,6 +18,7 @@ export type TreeState = 'waiting' | 'online' | 'undefined' | 'offline';
 export class StatusComponent implements OnInit {
   private ledsService = inject(LedsService);
   private statusService = inject(StatusService);
+  private router = inject(Router);
 
   @Input() compact = false;
 
@@ -23,11 +26,16 @@ export class StatusComponent implements OnInit {
   // no status received yet from the server
   private received = false;
 
+  // the remote has its own big power button: no second one beside it
+  onRemote = false;
+
   progress = 0;
   // current step of a transfer to the tree (#35)
   progressLabel = '';
 
   ngOnInit() {
+    this.onRemote = this.isRemote(this.router.url);
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => (this.onRemote = this.isRemote(e.urlAfterRedirects)));
     this.statusService.onProgress().subscribe(({ value, label }) => {
       if (value < 100) {
         this.progress = value;
@@ -111,7 +119,16 @@ export class StatusComponent implements OnInit {
     return (b / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
   }
 
-  toggleAnims() {
-    this.ledsService.toggleStartAnims(!this.ledStatus?.animOn);
+  // same meaning as the power button of the remote
+  get isOn(): boolean {
+    return this.ledStatus?.on ?? this.ledStatus?.animOn ?? false;
+  }
+
+  togglePower() {
+    this.ledsService.toggleStartAnims(!this.isOn);
+  }
+
+  private isRemote(url: string): boolean {
+    return url.split(/[?#]/)[0] === '/remote';
   }
 }

@@ -8,6 +8,7 @@ describe('buildAnimPreview', () => {
     expect(p.leds).toBe(2);
     expect(p.frameMs).toBe(100);
     expect(p.frames.length).toBe(4);
+    expect(p.durationMs).toBe(400);
     // brightness normalized: 10 -> 255
     expect(decode(p.frames[0])).toEqual([255, 0, 0, 0, 255, 0]);
     expect(decode(p.frames[1])).toEqual([255, 0, 0, 0, 255, 0]);
@@ -19,6 +20,8 @@ describe('buildAnimPreview', () => {
     const p = buildAnimPreview(csv);
     expect(p.frames.length).toBeLessThanOrEqual(60);
     expect(p.frameMs * p.frames.length).toBeLessThanOrEqual(8000);
+    // the real length, not the preview one
+    expect(p.durationMs).toBe(100000);
   });
 
   it('survives an empty or broken file', () => {
