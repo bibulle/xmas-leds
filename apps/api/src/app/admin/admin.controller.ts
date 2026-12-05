@@ -18,18 +18,31 @@ import { ConfigService } from '@nestjs/config';
 import { readdir, mkdir, rm } from 'fs/promises';
 import { join } from 'path';
 import archiver from 'archiver';
+import { LedsService } from '../leds/leds.service';
 import * as unzipper from 'unzipper';
 
 @Controller('admin')
 export class AdminController {
   private readonly dataPath = join(process.cwd(), 'data');
 
-  constructor(private configService: ConfigService, private events: EventsService) {}
+  constructor(
+    private configService: ConfigService,
+    private ledsService: LedsService,
+    private events: EventsService
+  ) {}
 
   // journal of the tree (#100): the last 24 hours, the most recent first
   @Get('events')
   getEvents(): ApiReturn {
     return { events: this.events.list() };
+  }
+
+  // restart the tree (#97)
+  @Post('restart')
+  async restart(): Promise<{ restart: boolean }> {
+    await this.ledsService.restartTree();
+    this.events.add('restart', 'Redémarrage du sapin demandé');
+    return { restart: true };
   }
 
   // what the Réglages page shows about the tree: its address (LEDS_IP) and its number of leds (calibration)
