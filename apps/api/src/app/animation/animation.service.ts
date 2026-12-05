@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ANIM_TYPES, Color, ImageAnimation, cleanAnimName } from '@xmas-leds/api-interfaces';
+import { ANIM_TYPES, Color, ImageAnimation, ProgramSend, cleanAnimName } from '@xmas-leds/api-interfaces';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { ImageCreatorAbstract } from './image-creator-abstract';
@@ -77,6 +77,28 @@ export class AnimationService {
       writeFileSync(this.programFile, content);
     }
     return found;
+  }
+
+  // what was sent to the tree the last time (see ProgramController)
+  lastSendFile = 'data/last-send.json';
+
+  // the animation was renamed on the tree too: the last send still matches the tree
+  renameInLastSend(from: string, to: string) {
+    if (!existsSync(this.lastSendFile)) return;
+    try {
+      const lastSend = JSON.parse(readFileSync(this.lastSendFile).toString()) as ProgramSend;
+      if (!lastSend.anims.includes(from)) return;
+      lastSend.anims = lastSend.anims.map((a) => (a === from ? to : a));
+      for (const map of [lastSend.repeat, lastSend.mtimes]) {
+        if (map && from in map) {
+          map[to] = map[from];
+          delete map[from];
+        }
+      }
+      writeFileSync(this.lastSendFile, JSON.stringify(lastSend, null, 2));
+    } catch {
+      // the page will show a change to send
+    }
   }
 
   imagesDir = 'data/images';

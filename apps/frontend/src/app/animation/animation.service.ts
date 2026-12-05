@@ -1,6 +1,6 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { ApiReturn, Color, ImageAnimation, Led, LedAnimation, LedProgram, Line } from '@xmas-leds/api-interfaces';
+import { ApiReturn, Color, DEFAULT_SEND_POWER, ImageAnimation, Led, LedAnimation, LedProgram, Line, ProgramSend } from '@xmas-leds/api-interfaces';
 import { lastValueFrom, map, Subject } from 'rxjs';
 import { ConfigService } from '../config.service';
 import { LedsService } from '../leds/leds.service';
@@ -172,14 +172,14 @@ export class AnimationService {
     });
   }
 
-  saveProgramToBackend(program: LedProgram): Promise<string> {
+  // quiet: no notification and no refresh of the lists (the page changed the program itself)
+  saveProgramToBackend(program: LedProgram, quiet = false): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       // create body with only useful attribut
       // const options = anim.options.map(o => {
       //   return {name:o.name, valueN: o.valueN, valueS: o.valueS}
       // })
       const body = JSON.stringify({ program: program });
-      console.log(body);
 
       this.httpClient
         .post<ApiReturn>(`/api/program/save`, body, {
@@ -190,14 +190,14 @@ export class AnimationService {
         })
         .subscribe({
           next: (data) => {
-            console.log('------------');
-            console.log(data);
             if (data && data.ok) {
-              this.notificationService.launchNotif_OK(data.ok);
-              this.animationsListNeedRefresh.next(true);
+              if (!quiet) {
+                this.notificationService.launchNotif_OK(data.ok);
+                this.animationsListNeedRefresh.next(true);
+              }
               resolve(data.ok);
             } else {
-              this.notificationService.launchNotif_ERROR('Impossible d\'enregistrer le fichier');
+              this.notificationService.launchNotif_ERROR('Impossible d\'enregistrer le programme');
               console.error(data);
               reject('Impossible d\'enregistrer le fichier');
             }
@@ -210,9 +210,10 @@ export class AnimationService {
     });
   }
 
-  sendProgramToTree(program: LedProgram, divisor = 1): Promise<string> {
+  // power: power of the leds on the tree, in % (the colors are divided by 100 / power)
+  sendProgramToTree(program: LedProgram, power = DEFAULT_SEND_POWER): Promise<string> {
     return new Promise<string>((resolve, reject) => {
-      const body = JSON.stringify({ program: program, divisor: divisor });
+      const body = JSON.stringify({ program: program, power: power });
 
       this.httpClient
         .post<ApiReturn>(`/api/program/sendToTree`, body, {
@@ -223,7 +224,6 @@ export class AnimationService {
         })
         .subscribe({
           next: (data) => {
-            console.log(data);
             if (data && data.ok) {
               this.notificationService.launchNotif_OK(data.ok);
               this.animationsListNeedRefresh.next(true);
@@ -243,12 +243,17 @@ export class AnimationService {
   }
 
   getProgramFromBackend(): Promise<LedProgram> {
-    return new Promise<LedProgram>((resolve, reject) => {
+    return this.getProgramState().then((state) => state.program);
+  }
+
+  // the program and what was sent to the tree the last time
+  getProgramState(): Promise<{ program: LedProgram; lastSend?: ProgramSend }> {
+    return new Promise<{ program: LedProgram; lastSend?: ProgramSend }>((resolve, reject) => {
       this.httpClient.get<ApiReturn>('/api/program').subscribe({
         next: (data) => {
           // console.log(data);
           if (data && data.program) {
-            resolve(data.program);
+            resolve({ program: data.program, lastSend: data.lastSend });
           } else {
             console.error(data);
             this.notificationService.launchNotif_ERROR('Impossible de lire le programme');

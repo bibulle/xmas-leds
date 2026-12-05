@@ -1,6 +1,161 @@
-<div class="flex flex-row w-full pt-4">
-  <div class="flex grow justify-center flex-row">
-    <xmas-leds-animation-display [points]="points"></xmas-leds-animation-display>
+<div class="page">
+  <header class="head">
+    <div>
+      <h1>Programme</h1>
+      <p>L'ordre des animations en mode automatique, et combien de fois chacune est jouée.</p>
+    </div>
+    @if (loaded) {
+      <div class="banner" [class.ok]="upToDate" [attr.title]="changes.join('\n') || null">
+        <span class="text">
+          @if (upToDate) {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+          }
+          {{ bannerText }}
+        </span>
+        <button class="xl-btn" [class.primary]="!upToDate" [disabled]="sending || rows.length === 0" (click)="sendToTree()">
+          {{ sending ? 'Envoi…' : upToDate ? 'Renvoyer' : 'Envoyer au sapin' }}
+        </button>
+      </div>
+    }
+  </header>
+
+  <div class="layout">
+    <section class="xl-card list" aria-label="Liste de lecture">
+      <div class="list-head">
+        <h2>Liste de lecture</h2>
+        <span class="lap">Un tour complet : <strong>{{ time(totalMs) }}</strong></span>
+      </div>
+
+      @if (rows.length > 0) {
+        <div class="timeline" aria-hidden="true">
+          @for (row of rows; track row.name) {
+            <span [style.flex-grow]="row.durationMs * row.repeat || 1" [style.background]="row.color" [title]="row.name + ' · ' + short(row.durationMs * row.repeat)"></span>
+          }
+        </div>
+      }
+
+      <div class="rows" cdkDropList cdkDropListLockAxis="y" (cdkDropListDropped)="drop($event)">
+        @for (row of rows; track row.name) {
+          <div class="row" cdkDrag [class.current]="isCurrent(row.name)" [class.preview]="previewing === row.name">
+            <div class="placeholder" *cdkDragPlaceholder></div>
+            <button class="grip" cdkDragHandle aria-label="Déplacer {{ row.name }}" title="Glisser pour changer l'ordre">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="8" cy="6" r="2" /><circle cx="16" cy="6" r="2" /><circle cx="8" cy="12" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="8" cy="18" r="2" /><circle cx="16" cy="18" r="2" />
+              </svg>
+            </button>
+            <span class="tag" [style.background]="row.color"></span>
+            <span class="info">
+              <span class="name">{{ row.name }}</span>
+              <span class="meta">
+                {{ meta(row.name) }}
+                @if (isCurrent(row.name)) {
+                  <span class="now">· en cours sur le sapin</span>
+                }
+              </span>
+            </span>
+            <span class="stepper">
+              <button aria-label="Une fois de moins" [disabled]="row.repeat <= 1" (click)="setRepeat(row.name, row.repeat - 1)">−</button>
+              <span class="count">×{{ row.repeat }}</span>
+              <button aria-label="Une fois de plus" (click)="setRepeat(row.name, row.repeat + 1)">+</button>
+            </span>
+            <span class="total">{{ short(row.durationMs * row.repeat) }}</span>
+            <button class="remove" aria-label="Retirer {{ row.name }} du programme" title="Retirer du programme" (click)="setRepeat(row.name, 0)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
+        } @empty {
+          @if (loaded) {
+            <p class="empty">Le programme est vide : ajoute des animations de la bibliothèque.</p>
+          }
+        }
+      </div>
+
+      @if (!adding) {
+        <button class="add" (click)="adding = true">+ Ajouter une animation de la bibliothèque</button>
+      } @else {
+        <div class="library">
+          <div class="lib-head">
+            <span class="xl-label">Pas dans le programme</span>
+            <button class="xl-btn" (click)="adding = false">Fermer</button>
+          </div>
+          @for (name of others; track name) {
+            <div class="lib-item">
+              <span class="info">
+                <span class="name">{{ name }}</span>
+                <span class="meta">{{ meta(name) }}</span>
+              </span>
+              <button class="xl-btn" (click)="setRepeat(name, 1)">Ajouter</button>
+            </div>
+          } @empty {
+            <p class="empty">Toutes les animations sont déjà dans le programme. Crée-en d'autres dans le <a routerLink="/studio">Studio</a>.</p>
+          }
+        </div>
+      }
+    </section>
+
+    <div class="side">
+      <section class="xl-card send" aria-label="Envoi au sapin">
+        <h2>Dernier envoi</h2>
+        @if (lastSend) {
+          <p class="when">{{ sendDate }}, puissance {{ lastSend.power }} %</p>
+          @for (step of lastSend.steps; track $index) {
+            <div class="step" [class.ko]="!step.ok">
+              <span class="mark">{{ step.ok ? '✓' : '!' }}</span>
+              <span class="label">{{ step.label }}</span>
+              <span class="time">{{ clock(step.time) }}</span>
+            </div>
+          }
+          @if (space) {
+            <div class="step">
+              <span class="mark">✓</span>
+              <span class="label">Vérifié sur le sapin : {{ space }}</span>
+            </div>
+          }
+        } @else {
+          <p class="when">Aucun envoi depuis ce serveur pour l'instant.</p>
+        }
+
+        @if (changes.length > 0) {
+          <div class="todo">
+            <span class="xl-label">À envoyer</span>
+            <ul>
+              @for (change of changes; track $index) {
+                <li>{{ change }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        <div class="power">
+          <div class="power-row">
+            <label for="power">Puissance des LED à l'envoi</label>
+            <span>{{ power }} %</span>
+          </div>
+          <mat-slider min="5" max="100" step="5" aria-label="Puissance des LED à l'envoi">
+            <input id="power" matSliderThumb [(ngModel)]="power" />
+          </mat-slider>
+          <span class="hint">Les couleurs des animations sont enregistrées sur le sapin à cette puissance. Plus c'est fort, plus le sapin consomme.</span>
+        </div>
+      </section>
+
+      <section class="xl-card preview" aria-label="Aperçu du programme">
+        <div class="preview-head">
+          <h2>Aperçu</h2>
+          <button class="xl-btn" [disabled]="rows.length === 0" (click)="previewing ? stopPreview() : preview()">
+            {{ previewing ? 'Arrêter' : 'Voir le programme ici' }}
+          </button>
+        </div>
+        <div class="screen">
+          <xmas-leds-tree [points]="points" [fill]="true"></xmas-leds-tree>
+        </div>
+        <p class="hint">
+          @if (previewing) {
+            {{ previewing }} · {{ previewRepeat }} / {{ program.repeat[previewing] }}
+          } @else {
+            Le programme joué sur l'écran, sans toucher au vrai sapin.
+          }
+        </p>
+      </section>
+    </div>
   </div>
-  <xmas-leds-tree class="flex grow justify-center" [points]="points"></xmas-leds-tree>
 </div>
