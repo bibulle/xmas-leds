@@ -48,8 +48,8 @@ export class AnalyzeComponent implements OnInit, OnDestroy {
         if (this.advancement.status === Status.SAVING && a.status === Status.WAITING) {
           this.saved = true;
         }
-        if (a.status === Status.WAIT_FOR_SAVE) {
-          this.points = this.analyseService.getPoints();
+        if (a.status === Status.WAIT_FOR_SAVE && this.advancement.status !== Status.WAIT_FOR_SAVE) {
+          this.setPoints(this.analyseService.getPoints());
         }
         this.advancement = a;
       }),
@@ -136,12 +136,15 @@ export class AnalyzeComponent implements OnInit, OnDestroy {
 
   // ===== 3D check =====
 
-  get missing(): number[] {
-    return this.points.map((p, i) => (Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z) ? -1 : i)).filter((i) => i >= 0);
-  }
+  // computed once (a new array at each refresh would put the 3D camera back in place)
+  missing: number[] = [];
+  placedPoints: Point[] = [];
 
-  get placedPoints(): Point[] {
-    return this.points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z));
+  private setPoints(points: Point[]) {
+    const placed = (p: Point) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z);
+    this.points = points;
+    this.placedPoints = points.filter(placed);
+    this.missing = points.map((p, i) => (placed(p) ? -1 : i)).filter((i) => i >= 0);
   }
 
   // ===== actions =====
@@ -165,7 +168,7 @@ export class AnalyzeComponent implements OnInit, OnDestroy {
     this.started = false;
     this.saved = false;
     this.imageUrl = '';
-    this.points = [];
+    this.setPoints([]);
   }
 
   // ===== advanced settings =====
