@@ -401,3 +401,16 @@ ngx-mat-color-palette .zone-canvas {
     white-space: nowrap;
   }
 }
+
+// thin progress bar: <div class="xl-progress"><div [style.width.%]="…"></div></div>
+.xl-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--xl-border-strong);
+  div {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--xl-text);
+    transition: width 1s linear;
+  }
+}

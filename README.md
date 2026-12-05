@@ -137,8 +137,12 @@ Le firmware sait jouer, en plus du programme, une animation en boucle ou un effe
 | `POST /brightness?v=0-255` | luminosité globale (255 = couleurs inchangées), appliquée à tout : programme, effets, analyse |
 | `POST /server?url=http://192.168.1.20:4200` | adresse de l'interface, pour le lien de la page du sapin (vide : l'oublier) |
 | `POST /restart` | redémarre le sapin (bouton « Redémarrer » des Réglages, via `POST /api/admin/restart`) |
+| `POST /anim/pause[?on=1\|0]` | pause : les LED gardent l'image actuelle, animation ou ambiance (sans paramètre : bascule) ; refusé (409) quand le sapin est éteint |
+| `POST /anim/next`, `POST /anim/prev` | animation suivante / précédente du programme, en mode programme seulement (409 sinon) |
 
 `/getStatus` donne aussi la force du WiFi (`rssi`, en dBm), l'adresse IP (`ip`), la version du firmware (`fw`, constante `FIRMWARE_VERSION` de `lib/serverWeb/deviceInfo.h`, à changer avec le firmware) et la date de compilation (`fwBuild`), affichées dans les Réglages.
+
+L'état contient aussi `paused`, l'avancement dans l'animation en cours (`progress`, 0-100) et, en mode programme, le passage en cours sur le nombre demandé par la ligne du programme (`pass` / `passes`, « 2e passage sur 3 » sur la télécommande).
 
 Effets : `solid` (couleur unie), `breathing` (respiration), `twinkle` (scintillement de `color` sur un fond `color2`), `rainbow` (arc-en-ciel), `chase` (chenillard `color` / `color2`).
 

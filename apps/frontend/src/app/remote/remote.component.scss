@@ -135,6 +135,15 @@ button {
     &:hover:not(:disabled) {
       background: var(--xl-surface-2);
     }
+    // pause / play: the main button, as on the mockup
+    &.play {
+      border: 0;
+      background: var(--xl-text);
+      color: var(--xl-bg);
+      &:hover {
+        background: #fff;
+      }
+    }
   }
   .link {
     margin-left: 4px;

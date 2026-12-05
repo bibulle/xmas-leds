@@ -48,5 +48,10 @@ uint8_t live_getSpeed();
 
 void live_setBrightness(uint8_t brightness);
 
+// Pause (#96): the leds keep the current image (animation or effect). False when switched off.
+bool live_setPaused(bool paused);
+// Previous (-1) or next (1) animation of the program. False when not in the program mode.
+bool live_step(int direction);
+
 // Current state as JSON fields, without the braces: "mode":"effect","on":true,...
 String live_statusFields();
