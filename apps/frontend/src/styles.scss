@@ -6,23 +6,66 @@
 @tailwind utilities;
 
 // Design tokens, also used by the components (var(--xl-…))
-:root {
+// dark by default; html.xl-light for the light theme (#99, set by ThemeService and index.html)
+@mixin xl-dark-tokens {
   --xl-bg: #0b0f14;
   --xl-sidebar: #0f141b;
   --xl-surface: #141a22;
   --xl-surface-2: #1b2330;
+  --xl-hover: rgba(27, 35, 48, 0.6);
   --xl-border: #1e2632;
   --xl-border-strong: #253041;
+  --xl-handle: #4a5a70;
   --xl-text: #e6eaf0;
+  --xl-text-strong: #ffffff;
   --xl-muted: #9aa6b5;
   --xl-muted-2: #a9b4c2;
   --xl-accent: #f2b544;
   --xl-accent-hover: #ffd27a;
+  --xl-accent-ink: #f2b544; // gold as text
+  --xl-accent-ink-2: #ffd27a;
+  --xl-accent-soft: #2a2213;
+  --xl-accent-line: #5c4718;
   --xl-on-accent: #1a1305;
   --xl-ok: #3fb97f;
   --xl-danger: #ff6f6f;
+  --xl-bar: rgba(11, 15, 20, 0.92);
+  --xl-shadow: rgba(0, 0, 0, 0.5);
+}
+@mixin xl-light-tokens {
+  --xl-bg: #f4f5f7;
+  --xl-sidebar: #eceef2;
+  --xl-surface: #ffffff;
+  --xl-surface-2: #eef1f5;
+  --xl-hover: rgba(214, 220, 228, 0.6);
+  --xl-border: #e1e5eb;
+  --xl-border-strong: #cdd4dd;
+  --xl-handle: #9aa6b5;
+  --xl-text: #151b23;
+  --xl-text-strong: #000000;
+  --xl-muted: #5b6573;
+  --xl-muted-2: #46505d;
+  --xl-accent: #f2b544;
+  --xl-accent-hover: #e8a52a;
+  --xl-accent-ink: #94610a;
+  --xl-accent-ink-2: #7a4f06;
+  --xl-accent-soft: #fdf3dd;
+  --xl-accent-line: #efd08f;
+  --xl-on-accent: #1a1305;
+  --xl-ok: #1f8a57;
+  --xl-danger: #cf3434;
+  --xl-bar: rgba(244, 245, 247, 0.94);
+  --xl-shadow: rgba(20, 30, 45, 0.16);
+}
+:root {
+  @include xl-dark-tokens;
+  color-scheme: dark;
   --xl-font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --xl-font-title: 'Space Grotesk', Inter, system-ui, sans-serif;
+}
+html.xl-light {
+  @include xl-light-tokens;
+  color-scheme: light;
 }
 
 @include mat.elevation-classes();
@@ -107,11 +150,26 @@ $frontend-theme: mat.m2-define-dark-theme(
 @include mat.all-component-themes($frontend-theme);
 @include mat.typography-hierarchy($frontend-theme);
 
+// light theme (#99): only the colors of the Material components change
+$frontend-light-theme: mat.m2-define-light-theme(
+  (
+    color: (
+      primary: mat.m2-define-palette($xl-gold, 700, 300, 800),
+      accent: mat.m2-define-palette($xl-green, 600, 200, 800),
+      warn: mat.m2-define-palette(mat.$m2-red-palette, 600, 300, 800),
+    ),
+  )
+);
+html.xl-light {
+  @include mat.all-component-colors($frontend-light-theme);
+}
+
 // Surfaces of the Material components on the palette of the design
-html {
+// (html.xl-light too: after the light Material colors, which are more specific)
+html,
+html.xl-light {
   --mat-app-background-color: var(--xl-bg);
   --mat-app-text-color: var(--xl-text);
-  color-scheme: dark;
   @include mat.card-overrides(
     (
       elevated-container-color: var(--xl-surface),
@@ -197,7 +255,7 @@ h3,
 }
 
 a {
-  color: var(--xl-accent);
+  color: var(--xl-accent-ink);
   &:hover {
     color: var(--xl-accent-hover);
   }
@@ -368,12 +426,13 @@ ngx-mat-color-palette .zone-canvas {
   height: 30px;
   border: 0;
   border-radius: 50%;
+  // over a preview, always dark
   background: rgba(11, 15, 20, 0.7);
-  color: var(--xl-muted);
+  color: #9aa6b5;
   opacity: 0;
   transition: opacity 0.15s;
   &.on {
-    color: var(--xl-accent);
+    color: #f2b544;
     opacity: 1;
   }
   &:focus-visible {
@@ -399,5 +458,18 @@ ngx-mat-color-palette .zone-canvas {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+// thin progress bar: <div class="xl-progress"><div [style.width.%]="…"></div></div>
+.xl-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--xl-border-strong);
+  div {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--xl-text);
+    transition: width 1s linear;
   }
 }

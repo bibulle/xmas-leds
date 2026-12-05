@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpException, HttpStatus, Logger, Param, Post } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiReturn, LEDS_EFFECTS, LedAnimPreview, LedsEffect, LedsEffectParams, SERVER_URL_PATTERN } from '@xmas-leds/api-interfaces';
+import { ApiReturn, LEDS_EFFECTS, LedAnimPreview, LedSchedule, LedsEffect, LedsEffectParams, SERVER_URL_PATTERN, scheduleError } from '@xmas-leds/api-interfaces';
 import { existsSync, readFileSync, statSync } from 'fs';
 import { buildAnimPreview } from './anim-preview';
 import { LedsService } from '../leds/leds.service';
@@ -111,6 +111,52 @@ export class RemoteController {
       throw new HttpException('Bad request (on should be true or false)', HttpStatus.BAD_REQUEST);
     }
     await (on ? this.ledsService.startAnims() : this.ledsService.stopAnims());
+    return this.status();
+  }
+
+  // freeze the current image, or play again (#96)
+  @Post('pause')
+  async setPaused(@Body('paused') paused: boolean): Promise<ApiReturn> {
+    this.checkTree();
+    if (typeof paused !== 'boolean') {
+      throw new HttpException('Bad request (paused should be true or false)', HttpStatus.BAD_REQUEST);
+    }
+    await this.ledsService.setPaused(paused);
+    return this.status();
+  }
+
+  // previous / next animation of the program (#96)
+  @Post('step')
+  async step(@Body('direction') direction: number): Promise<ApiReturn> {
+    this.checkTree();
+    if (direction !== 1 && direction !== -1) {
+      throw new HttpException('Bad request (direction should be 1 or -1)', HttpStatus.BAD_REQUEST);
+    }
+    await this.ledsService.stepProgram(direction);
+    return this.status();
+  }
+
+  // planning of the tree (#98): the saved one (the tree may not have it yet)
+  @Get('schedule')
+  getSchedule(): { schedule: LedSchedule } {
+    return { schedule: this.ledsService.schedule ?? { enabled: false, slots: [] } };
+  }
+
+  // save the planning and give it to the tree
+  @Post('schedule')
+  async setSchedule(@Body() schedule: LedSchedule): Promise<ApiReturn> {
+    this.checkTree();
+    const error = scheduleError(schedule);
+    if (error) {
+      throw new HttpException(error, HttpStatus.BAD_REQUEST);
+    }
+    this.ledsService.saveSchedule(schedule);
+    // saved even when the tree does not answer: it gets it once it answers again (status check)
+    try {
+      await this.ledsService.sendScheduleToTree();
+    } catch (e) {
+      return { ...(await this.status().catch(() => ({}))), warning: `Planning enregistré, mais pas encore sur le sapin : ${e?.message ?? e}` };
+    }
     return this.status();
   }
 

@@ -81,7 +81,7 @@ import { toString as qrToSvg } from 'qrcode';
         min-width: 0;
       }
       .warn {
-        color: var(--xl-accent-hover);
+        color: var(--xl-accent-ink-2);
         font-size: 13px;
       }
       .actions {

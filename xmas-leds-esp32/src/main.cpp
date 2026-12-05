@@ -12,6 +12,7 @@
 #include "wifiCommunication.h"
 #include "ota.h"
 #include "live.h"
+#include "schedule.h"
 
 unsigned long previousMillis1000Cycle = 0;
 unsigned long interval1000Cycle = 1000;
@@ -69,6 +70,8 @@ void setup()
   initStrip();
   live_setup();
   wifi_setup();
+  // the clock (NTP) needs the WiFi
+  schedule_setup();
   initServerWeb();
   ota_setup();
 
@@ -81,6 +84,7 @@ void loop()
 {
   ota_handle();
   live_update();
+  schedule_update();
   wifi_check_status();
   handleServerWebClient();
 

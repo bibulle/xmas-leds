@@ -9,6 +9,16 @@
     <!-- installable on a phone home screen (remote, #52) -->
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#0b0f14" />
+    <script>
+      // theme chosen in Réglages (#99), applied before the page shows (ThemeService does the rest)
+      try {
+        var t = localStorage.getItem('xmas-leds.theme');
+        if (t === 'light' || (t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) {
+          document.documentElement.classList.add('xl-light');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4f5f7');
+        }
+      } catch (e) {}
+    </script>
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />

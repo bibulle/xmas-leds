@@ -51,9 +51,9 @@ h2 {
   gap: 12px;
   padding: 8px 8px 8px 14px;
   border-radius: 12px;
-  background: #2a2213;
-  border: 1px solid #5c4718;
-  color: var(--xl-accent-hover);
+  background: var(--xl-accent-soft);
+  border: 1px solid var(--xl-accent-line);
+  color: var(--xl-accent-ink-2);
   .xl-btn {
     flex: none;
     white-space: nowrap;
@@ -148,7 +148,7 @@ h2 {
   }
 }
 .row.cdk-drag-preview {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 24px var(--xl-shadow);
 }
 .placeholder {
   height: 56px;
@@ -168,7 +168,7 @@ h2 {
   margin-left: -6px;
   border: 0;
   background: none;
-  color: #4a5a70;
+  color: var(--xl-handle);
   cursor: grab;
   touch-action: none;
 }
@@ -194,7 +194,7 @@ h2 {
   font-size: 12px;
   color: var(--xl-muted);
   .now {
-    color: var(--xl-accent);
+    color: var(--xl-accent-ink);
   }
 }
 
@@ -245,7 +245,7 @@ h2 {
 .add {
   height: 44px;
   border-radius: 12px;
-  border: 1px dashed #4a5a70;
+  border: 1px dashed var(--xl-handle);
   background: transparent;
   color: var(--xl-muted-2);
   &:hover {

@@ -76,6 +76,16 @@
         </div>
       }
       <div class="row static">
+        <span id="theme-label">Thème</span>
+        <span class="flex gap-1" role="radiogroup" aria-labelledby="theme-label">
+          @for (t of themes; track t.value) {
+            <button class="xl-chip" role="radio" [class.on]="theme.choice === t.value" [attr.aria-checked]="theme.choice === t.value" (click)="theme.setChoice(t.value)">
+              {{ t.label }}
+            </button>
+          }
+        </span>
+      </div>
+      <div class="row static">
         <span>Adresse du sapin</span>
         <span class="hint">{{ treeAddress || '—' }} (variable LEDS_IP du serveur)</span>
       </div>

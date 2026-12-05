@@ -9,7 +9,15 @@ NeoPixelBus<NeoGrbFeature, Neo800KbpsMethod> strip(PixelCount, PixelPin);
 File currentProgramFile;
 
 char *currentAnimName = NULL;
+// plays left for the current program line (counting the current one), and plays asked by the line
 int currentAnimeCount = -1;
+static int currentAnimTotal = 0;
+// index of the current line of the program (valid lines only, -1 before the first one)
+static int programIndex = -1;
+
+// pause (#96): the leds keep the current image, the animation goes on from there
+static bool paused = false;
+static unsigned long pausedAt = 0;
 
 File currentAnimFil;
 unsigned long newAnimLineTime = 0;
@@ -59,6 +67,8 @@ void showStrip(void)
 void toggleStopAnimation(boolean val)
 {
   stopAnimations = val;
+  // switched off or on: not paused any more
+  paused = false;
   if (stopAnimations == false)
   {
     alreadyStoped = false;
@@ -155,6 +165,10 @@ void closeCurrentAnimFile()
 
 void updateAnim()
 {
+  if (paused && !stopAnimations)
+  {
+    return;
+  }
   if (millis() < newAnimLineTime)
   {
     return;
@@ -309,6 +323,48 @@ void startRandomAnim()
   startAnim(anims[randomNumber % cpt]);
 }
 
+// "name count" -> name and count (false for an empty or wrong line)
+static bool parseProgramLine(const String &line, String &animName, int &count)
+{
+  String from = line; // get_token needs a modifiable string
+  String countS;
+  animName = "";
+  get_token(from, animName, 0, ' ');
+  get_token(from, countS, 1, ' ');
+  count = countS.toInt();
+  return animName != "" && count > 0;
+}
+
+// (re)open the program at its first line
+static bool openProgram()
+{
+  currentProgramFile.close();
+  currentProgramFile = LittleFS.open("/animations/program.csv", FILE_READ);
+  programIndex = -1;
+  return currentProgramFile && currentProgramFile.available();
+}
+
+// start the animation of a program line
+static bool startProgramLine(const String &line)
+{
+  String animName;
+  int count;
+  if (!parseProgramLine(line, animName, count))
+  {
+    return false;
+  }
+  free(currentAnimName);
+  currentAnimName = (char *)malloc(animName.length() + 1);
+  strcpy(currentAnimName, animName.c_str());
+  currentAnimeCount = count;
+  currentAnimTotal = count;
+  programIndex++;
+
+  Serial.printf("Start animation %s (%d)\n", currentAnimName, currentAnimeCount);
+  startAnim(currentAnimName);
+  return true;
+}
+
 void startNextAnim()
 {
   // Serial.println("startNextAnim");
@@ -325,9 +381,7 @@ void startNextAnim()
   if (!currentProgramFile || !currentProgramFile.available())
   {
     static bool noProgramLogged = false;
-    currentProgramFile.close();
-    currentProgramFile = LittleFS.open("/animations/program.csv", FILE_READ);
-    if (!currentProgramFile || !currentProgramFile.available())
+    if (!openProgram())
     {
       if (!noProgramLogged)
       {
@@ -340,23 +394,89 @@ void startNextAnim()
     Serial.println("Program loaded");
   }
 
-  // read next line of the program
-  String line = currentProgramFile.readStringUntil('\n');
-  String animName, countS;
+  // read next line of the program (a wrong line is skipped, the next one is read at the next loop)
+  startProgramLine(currentProgramFile.readStringUntil('\n'));
+}
 
-  get_token(line, animName, 0, ' ');
-  get_token(line, countS, 1, ' ');
-  if (animName == "" || countS.toInt() == 0)
+void programStep(int direction)
+{
+  if (loopAnimName.length() > 0)
   {
-    // Serial.printf("Wrong format in program (%s, %s)\n", animName.c_str(), countS.c_str());
+    return; // only in the program
+  }
+  paused = false;
+  // start from a black strip: an animation only sets the leds that change
+  closeCurrentAnimFile();
+  setAllPixel(RgbColor(0));
+  showStrip();
+  newAnimLineTime = 0;
+
+  if (direction > 0)
+  {
+    // the next line (or the first one after the last)
+    currentAnimeCount = 0;
+    startNextAnim();
     return;
   }
 
-  free(currentAnimName);
-  currentAnimName = (char *)malloc(animName.length() + 1);
-  strcpy(currentAnimName, animName.c_str());
-  currentAnimeCount = countS.toInt();
+  // the previous line (the first one stays the first one): read the program again up to it
+  int target = programIndex > 0 ? programIndex - 1 : 0;
+  if (!openProgram())
+  {
+    return;
+  }
+  while (currentProgramFile.available())
+  {
+    String line = currentProgramFile.readStringUntil('\n');
+    String animName;
+    int count;
+    if (!parseProgramLine(line, animName, count))
+    {
+      continue;
+    }
+    if (programIndex + 1 == target)
+    {
+      startProgramLine(line);
+      return;
+    }
+    programIndex++;
+  }
+}
 
-  Serial.printf("Start animation %s (%d)\n", currentAnimName, currentAnimeCount);
-  startAnim(currentAnimName);
+unsigned long setAnimPaused(bool value)
+{
+  unsigned long pausedFor = 0;
+  if (value && !paused)
+  {
+    pausedAt = millis();
+  }
+  else if (!value && paused)
+  {
+    // the current line keeps the time it had left
+    pausedFor = millis() - pausedAt;
+    newAnimLineTime += pausedFor;
+  }
+  paused = value;
+  return pausedFor;
+}
+bool isAnimPaused()
+{
+  return paused;
+}
+
+int getProgramPass()
+{
+  return (loopAnimName.length() == 0 && currentAnimName && currentAnimTotal > 0) ? currentAnimTotal - currentAnimeCount + 1 : 0;
+}
+int getProgramPasses()
+{
+  return (loopAnimName.length() == 0 && currentAnimName) ? currentAnimTotal : 0;
+}
+int getAnimProgress()
+{
+  if (!currentAnimFil || currentAnimFil.size() == 0)
+  {
+    return 0;
+  }
+  return (int)((uint64_t)currentAnimFil.position() * 100 / currentAnimFil.size());
 }

@@ -1,6 +1,6 @@
 import { HttpService } from '@nestjs/axios';
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { Led, LedsEffectParams, LedsMode, LedsStatus, SERVER_URL_PATTERN } from '@xmas-leds/api-interfaces';
+import { Led, LedSchedule, LedsEffectParams, LedsMode, LedsStatus, SERVER_URL_PATTERN, scheduleError, scheduleToTree } from '@xmas-leds/api-interfaces';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { ConfigService } from '@nestjs/config';
 import { lastValueFrom, map } from 'rxjs';
@@ -22,6 +22,35 @@ export class LedsService {
     } catch {
       // unknown
     }
+    try {
+      const schedule = existsSync(this.scheduleFile) ? JSON.parse(readFileSync(this.scheduleFile).toString()) : undefined;
+      if (schedule && !scheduleError(schedule)) this.schedule = schedule;
+    } catch {
+      // unknown
+    }
+  }
+
+  // ====================================
+  // Planning of the tree (#98): kept in data/schedule.json, followed by the tree itself
+  // ====================================
+  private readonly scheduleFile = 'data/schedule.json';
+  schedule: LedSchedule | undefined;
+
+  saveSchedule(schedule: LedSchedule) {
+    this.schedule = { enabled: schedule.enabled, slots: schedule.slots.map((s) => ({ start: s.start, end: s.end, brightness: s.brightness })) };
+    mkdirSync('data', { recursive: true });
+    writeFileSync(this.scheduleFile, JSON.stringify(this.schedule, null, 2));
+  }
+
+  // the tree does not have the saved planning (new tree, NVS erased...)
+  scheduleDiffers(status: LedsStatus): boolean {
+    if (!this.schedule || status.schedule === undefined) return false;
+    return status.schedule !== scheduleToTree(this.schedule) || status.scheduleOn !== this.schedule.enabled;
+  }
+
+  async sendScheduleToTree(): Promise<void> {
+    if (!this.schedule) return;
+    await this.liveCall('/schedule', { on: this.schedule.enabled ? 1 : 0, slots: scheduleToTree(this.schedule) }, 'Le firmware du sapin est trop ancien pour le planning');
   }
 
   // ====================================
@@ -358,18 +387,32 @@ export class LedsService {
     }
   }
 
+  // pause / resume (#96)
+  async setPaused(paused: boolean): Promise<void> {
+    await this.liveCall('/anim/pause', { on: paused ? 1 : 0 }, 'Le firmware du sapin est trop ancien pour la pause', 'Le sapin est éteint : rien à mettre en pause');
+  }
+
+  // previous / next animation of the program (#96)
+  async stepProgram(direction: 1 | -1): Promise<void> {
+    await this.liveCall(direction > 0 ? '/anim/next' : '/anim/prev', {}, 'Le firmware du sapin est trop ancien pour passer à l\'animation suivante du programme', 'Seulement quand le sapin suit le programme');
+  }
+
   // POST to the tree, the ESP32 errors ({"error":{"code":404,"message":"FileNotFound"}}) are kept
-  private async liveCall(path: string, params: Record<string, string | number>): Promise<void> {
+  // tooOld: message when the firmware does not know the route, conflict: message for a 409 answer
+  private async liveCall(path: string, params: Record<string, string | number>, tooOld = 'Le firmware du sapin est trop ancien (pas de mode direct)', conflict?: string): Promise<void> {
     const url = `http://${this._configService.get('LEDS_IP')}${path}`;
     try {
       await lastValueFrom(this.httpService.post(url, null, { params, timeout: 4000 }));
     } catch (error) {
       const espError = error?.response?.data?.error;
+      if (conflict && error?.response?.status === 409) {
+        throw new HttpException(conflict, HttpStatus.CONFLICT);
+      }
       if (espError?.message) {
         throw new HttpException(espError.message, error.response.status || HttpStatus.BAD_REQUEST);
       }
       if (error?.response?.status === 404) {
-        throw new HttpException('Le firmware du sapin est trop ancien (pas de mode direct)', HttpStatus.NOT_IMPLEMENTED);
+        throw new HttpException(tooOld, HttpStatus.NOT_IMPLEMENTED);
       }
       this.logger.error(`${error.message} (${path})`);
       throw new HttpException(`Le sapin ne répond pas (${error.message})`, HttpStatus.SERVICE_UNAVAILABLE);
