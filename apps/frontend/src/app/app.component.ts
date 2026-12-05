@@ -1,5 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
+import { SERVER_URL_PATTERN } from '@xmas-leds/api-interfaces';
 import { from, mergeMap } from 'rxjs';
 import { ConfigService } from './config.service';
 import { NavComponent } from './nav/nav.component';
@@ -15,9 +17,10 @@ import { NotificationComponent } from './notification/notification.component';
 export class AppComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private configService = inject(ConfigService);
-
+  private http = inject(HttpClient);
 
   ngOnInit() {
+    this.giveAddressToTree();
     this.route.queryParams
       .pipe(
         mergeMap((params) => {
@@ -31,5 +34,13 @@ export class AppComponent implements OnInit {
       .subscribe((p) => {
         this.configService.manage(p.key, p.value);
       });
+  }
+
+  // the page of the tree links to the full remote: it needs the address of this interface,
+  // as a phone on the same network would use it (not "localhost")
+  private giveAddressToTree() {
+    const url = window.location.origin;
+    if (/\/\/(localhost|127\.|\[::1\])/.test(url) || !SERVER_URL_PATTERN.test(url)) return;
+    this.http.post('/api/remote/server', { url }).subscribe({ error: () => undefined });
   }
 }

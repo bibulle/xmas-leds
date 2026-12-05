@@ -3,7 +3,7 @@
 import { All, Controller, Get, Post, Delete, Query, HttpException, HttpStatus, NotFoundException, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import 'multer';
-import { LEDS_EFFECTS, LedsEffect, LedsStatus } from '@xmas-leds/api-interfaces';
+import { LEDS_EFFECTS, LedsEffect, LedsStatus, SERVER_URL_PATTERN } from '@xmas-leds/api-interfaces';
 
 @Controller()
 export class LedsController {
@@ -35,11 +35,13 @@ export class LedsController {
     color2: '000000',
     speed: 50,
     brightness: 255,
+    // address of the server, given by the server (#87)
+    server: '',
   };
 
   private liveState() {
     const s = this.ledStatus;
-    return { mode: s.mode, on: s.animOn, anim: s.mode === 'effect' ? '' : s.anim, file: s.mode === 'file' ? s.file : '', effect: s.effect, color: s.color, color2: s.color2, speed: s.speed, brightness: s.brightness };
+    return { mode: s.mode, on: s.animOn, anim: s.mode === 'effect' ? '' : s.anim, file: s.mode === 'file' ? s.file : '', effect: s.effect, color: s.color, color2: s.color2, speed: s.speed, brightness: s.brightness, server: s.server };
   }
 
   private static badRequest(message: string): HttpException {
@@ -119,6 +121,13 @@ export class LedsController {
     this.ledStatus.mode = 'effect';
     this.ledStatus.animOn = true;
     return this.liveState();
+  }
+
+  @Post('/server')
+  handleSetServer(@Query('url') url: string) {
+    if (url === undefined || (url !== '' && !SERVER_URL_PATTERN.test(url))) throw LedsController.badRequest('Bad Request (url should be http(s)://host[:port])');
+    this.ledStatus.server = url;
+    return { server: url };
   }
 
   @Post('/brightness')
