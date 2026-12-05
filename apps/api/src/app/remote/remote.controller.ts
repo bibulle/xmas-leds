@@ -114,6 +114,28 @@ export class RemoteController {
     return this.status();
   }
 
+  // freeze the current image, or play again (#96)
+  @Post('pause')
+  async setPaused(@Body('paused') paused: boolean): Promise<ApiReturn> {
+    this.checkTree();
+    if (typeof paused !== 'boolean') {
+      throw new HttpException('Bad request (paused should be true or false)', HttpStatus.BAD_REQUEST);
+    }
+    await this.ledsService.setPaused(paused);
+    return this.status();
+  }
+
+  // previous / next animation of the program (#96)
+  @Post('step')
+  async step(@Body('direction') direction: number): Promise<ApiReturn> {
+    this.checkTree();
+    if (direction !== 1 && direction !== -1) {
+      throw new HttpException('Bad request (direction should be 1 or -1)', HttpStatus.BAD_REQUEST);
+    }
+    await this.ledsService.stepProgram(direction);
+    return this.status();
+  }
+
   // the address of the web interface, as the browser sees it: the page of the tree links to it (#87)
   // (the status check gives it to the tree when it does not have it)
   @Post('server')

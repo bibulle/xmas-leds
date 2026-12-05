@@ -346,18 +346,32 @@ export class LedsService {
     await this.liveCall('/brightness', { v: value });
   }
 
+  // pause / resume (#96)
+  async setPaused(paused: boolean): Promise<void> {
+    await this.liveCall('/anim/pause', { on: paused ? 1 : 0 }, 'Le firmware du sapin est trop ancien pour la pause', 'Le sapin est éteint : rien à mettre en pause');
+  }
+
+  // previous / next animation of the program (#96)
+  async stepProgram(direction: 1 | -1): Promise<void> {
+    await this.liveCall(direction > 0 ? '/anim/next' : '/anim/prev', {}, 'Le firmware du sapin est trop ancien pour passer à l\'animation suivante du programme', 'Seulement quand le sapin suit le programme');
+  }
+
   // POST to the tree, the ESP32 errors ({"error":{"code":404,"message":"FileNotFound"}}) are kept
-  private async liveCall(path: string, params: Record<string, string | number>): Promise<void> {
+  // tooOld: message when the firmware does not know the route, conflict: message for a 409 answer
+  private async liveCall(path: string, params: Record<string, string | number>, tooOld = 'Le firmware du sapin est trop ancien (pas de mode direct)', conflict?: string): Promise<void> {
     const url = `http://${this._configService.get('LEDS_IP')}${path}`;
     try {
       await lastValueFrom(this.httpService.post(url, null, { params, timeout: 4000 }));
     } catch (error) {
       const espError = error?.response?.data?.error;
+      if (conflict && error?.response?.status === 409) {
+        throw new HttpException(conflict, HttpStatus.CONFLICT);
+      }
       if (espError?.message) {
         throw new HttpException(espError.message, error.response.status || HttpStatus.BAD_REQUEST);
       }
       if (error?.response?.status === 404) {
-        throw new HttpException('Le firmware du sapin est trop ancien (pas de mode direct)', HttpStatus.NOT_IMPLEMENTED);
+        throw new HttpException(tooOld, HttpStatus.NOT_IMPLEMENTED);
       }
       this.logger.error(`${error.message} (${path})`);
       throw new HttpException(`Le sapin ne répond pas (${error.message})`, HttpStatus.SERVICE_UNAVAILABLE);

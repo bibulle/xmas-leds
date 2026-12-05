@@ -68,6 +68,16 @@ export class RemoteService {
     return this.post('power', { on });
   }
 
+  // pause / resume (#96)
+  setPaused(paused: boolean): Promise<LedsStatus | undefined> {
+    return this.post('pause', { paused });
+  }
+
+  // previous / next animation of the program (#96)
+  stepProgram(direction: 1 | -1): Promise<LedsStatus | undefined> {
+    return this.post('step', { direction });
+  }
+
   private post(route: string, body: object): Promise<LedsStatus | undefined> {
     return this.call(this.httpClient.post<ApiReturn>(`/api/remote/${route}`, body));
   }

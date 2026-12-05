@@ -166,6 +166,11 @@ export class LedsStatus {
   speed?: number; // 1-100
   brightness?: number; // 0-255
   server?: string; // address of the server known by the tree (its page links to the full remote), absent with an older firmware
+  // pause and progress (#96), absent with an older firmware
+  paused?: boolean; // the leds keep the current image
+  progress?: number; // 0-100 in the current animation (program and file modes)
+  pass?: number; // play of the current program line (1..passes), program mode
+  passes?: number; // plays asked by the current program line
 }
 
 // address of the web interface given to the tree: http(s)://host[:port][/path]

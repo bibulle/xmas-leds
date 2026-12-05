@@ -59,6 +59,10 @@ void initServerWeb() {
     server.on("/mode", HTTP_POST, handleSetMode);
     server.on("/effect", handleSetEffect);
     server.on("/brightness", handleSetBrightness);
+    // pause, previous / next in the program (#96)
+    server.on("/anim/pause", handlePause);
+    server.on("/anim/next", handleNext);
+    server.on("/anim/prev", handlePrev);
     // address of the server, for the link of the tree page to the full remote (#87)
     server.on("/server", handleSetServerUrl);
     // minimal remote control (#52), also usable when the server is off

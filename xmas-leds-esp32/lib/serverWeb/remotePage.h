@@ -26,8 +26,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #f2b544;outline-offset:2p
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{margin:0;font-size:18px}
 .muted{font-size:12px;color:#9aa6b5}
-#power{width:44px;height:44px;border-radius:50%;border:1px solid #253041;background:transparent;display:grid;place-items:center;flex:none}
+#power,#pause{width:44px;height:44px;border-radius:50%;border:1px solid #253041;background:transparent;display:grid;place-items:center;flex:none}
 #power.on{border-color:#f2b544;background:#f2b544;color:#1a1305}
+.hb{display:flex;gap:8px}#pause{display:none}#pause.p{border-color:#e6eaf0}
 #full{display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#13202a;border:1px solid #22465a;color:#bfe3ff;text-decoration:none;font-size:13px}
 #msg{display:none;padding:10px 12px;border-radius:12px;background:#2a2213;border:1px solid #5c4718;color:#ffd27a}
 .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:#141a22;border:1px solid #1e2632}
@@ -61,7 +62,8 @@ section{display:flex;flex-direction:column;gap:8px}
 <main>
 <header>
 <div><h1>Le sapin</h1><div class="muted" id="host">Page du sapin</div></div>
-<button id="power" aria-label="Allumer le sapin" onclick="power()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3v9M6.4 6.4a8 8 0 1011.2 0"/></svg></button>
+<div class="hb"><button id="pause" aria-label="Pause" onclick="post('/anim/pause')"><svg id="pauseI" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+<button id="power" aria-label="Allumer le sapin" onclick="power()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3v9M6.4 6.4a8 8 0 1011.2 0"/></svg></button></div>
 </header>
 <a id="full" href="#"><span>Le serveur répond : ouvrir la télécommande complète</span><span aria-hidden="true">→</span></a>
 <div id="msg" role="status"></div>
@@ -114,6 +116,8 @@ function render(s){
   if(s.server!==undefined&&s.server!==server){server=s.server;checkServer()}
   var o=on();
   $('power').className=o?'on':'';$('power').setAttribute('aria-label',o?'Éteindre le sapin':'Allumer le sapin');
+  var p=s.paused===true;$('pause').style.display=o&&s.paused!==undefined?'grid':'none';$('pause').className=p?'p':'';
+  $('pause').setAttribute('aria-label',p?'Reprendre':'Pause');$('pauseI').innerHTML=p?'<path d="M7 5l12 7-12 7z"/>':'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
   [['program','mProgram'],['file','mFile'],['effect','mEffect']].forEach(function(m){var b=$(m[1]);var x=o&&s.mode===m[0];b.className=x?'on':'';b.setAttribute('aria-checked',x)});
   $('sProgram').textContent=o&&s.mode==='program'?nice(s.anim):'';
   $('sFile').textContent=o&&s.mode==='file'?nice(s.file):'';
