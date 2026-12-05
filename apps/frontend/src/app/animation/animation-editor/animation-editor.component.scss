@@ -106,7 +106,7 @@
   }
   &.on {
     background: var(--xl-surface-2);
-    color: #fff;
+    color: var(--xl-text-strong);
     font-weight: 600;
     box-shadow: inset 2px 0 0 var(--xl-accent);
   }
@@ -166,7 +166,7 @@
     cursor: pointer;
     &.on {
       background: var(--xl-surface-2);
-      color: #fff;
+      color: var(--xl-text-strong);
       font-weight: 600;
     }
   }
@@ -201,7 +201,7 @@
   padding: 4px 10px;
   border-radius: 6px;
   background: rgba(11, 15, 20, 0.85);
-  color: var(--xl-muted);
+  color: #9aa6b5; // over the 3D tree, always dark
   font-size: 12px;
   pointer-events: none;
 }

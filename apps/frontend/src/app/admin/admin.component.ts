@@ -6,6 +6,7 @@ import { NotificationService } from '../notification/notification.service';
 import { StatusService } from '../status/status.service';
 import { APP_VERSION } from '../version';
 import { RemoteQrComponent } from './remote-qr.component';
+import { ThemeChoice, ThemeService } from '../theme/theme.service';
 
 // the date of the last backup downloaded from this browser
 const LAST_BACKUP_KEY = 'xmas-leds.lastBackup';
@@ -21,6 +22,12 @@ export class AdminComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
   private notificationService = inject(NotificationService);
   private statusService = inject(StatusService);
+  readonly theme = inject(ThemeService);
+  readonly themes: { value: ThemeChoice; label: string }[] = [
+    { value: 'dark', label: 'Sombre' },
+    { value: 'light', label: 'Clair' },
+    { value: 'auto', label: 'Auto' },
+  ];
 
   readonly version = APP_VERSION;
 

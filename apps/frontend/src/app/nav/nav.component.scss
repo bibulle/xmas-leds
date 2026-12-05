@@ -7,7 +7,7 @@
   align-items: center;
   gap: 10px;
   padding: 0 8px;
-  color: var(--xl-accent);
+  color: var(--xl-accent-ink);
   text-decoration: none;
   span {
     color: var(--xl-text);
@@ -53,14 +53,14 @@ a:focus-visible {
       font-size: 14px;
       &:hover {
         color: var(--xl-text);
-        background: rgba(27, 35, 48, 0.6);
+        background: var(--xl-hover);
       }
       &.active {
         background: var(--xl-surface-2);
-        color: #fff;
+        color: var(--xl-text-strong);
         font-weight: 600;
         .icon {
-          color: var(--xl-accent);
+          color: var(--xl-accent-ink);
         }
       }
     }
@@ -99,7 +99,7 @@ a:focus-visible {
     gap: 12px;
     height: 56px;
     padding: 0 12px 0 8px;
-    background: rgba(11, 15, 20, 0.92);
+    background: var(--xl-bar);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--xl-border);
   }
@@ -132,7 +132,7 @@ a:focus-visible {
         white-space: nowrap;
       }
       &.active {
-        color: var(--xl-accent);
+        color: var(--xl-accent-ink);
         font-weight: 600;
       }
     }

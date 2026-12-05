@@ -140,9 +140,9 @@ button {
     margin-left: 4px;
     border: 0;
     background: none;
-    color: var(--xl-accent);
+    color: var(--xl-accent-ink);
     &:hover {
-      color: var(--xl-accent-hover);
+      color: var(--xl-accent-ink-2);
     }
   }
   .sliders {
@@ -189,7 +189,7 @@ button {
     color: var(--xl-muted-2);
     &.on {
       background: var(--xl-surface-2);
-      color: #fff;
+      color: var(--xl-text-strong);
       font-weight: 600;
     }
   }
@@ -247,7 +247,7 @@ button {
   .free {
     display: grid;
     place-items: center;
-    border: 1px dashed #4a5a70;
+    border: 1px dashed var(--xl-handle);
     outline: 0;
     color: var(--xl-muted);
     cursor: pointer;
