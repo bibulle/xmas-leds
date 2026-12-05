@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { LedEvent } from './events';
 import { Image } from 'image-js';
 
 /**
@@ -19,6 +20,8 @@ export class ApiReturn {
   name?: string;
   // the action is done but something went wrong on the side (e.g. the tree did not answer)
   warning?: string;
+  // journal of the tree (#100)
+  events?: LedEvent[];
   // id_token?: string;
   // version?: Version;
   // user?: UserAPI;

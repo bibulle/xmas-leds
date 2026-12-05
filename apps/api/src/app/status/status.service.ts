@@ -4,15 +4,25 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { LedsService } from '../leds/leds.service';
 import { StatusGateway } from './status.gateway';
 import { LedsStatus } from '@xmas-leds/api-interfaces';
+import { EventsService } from '../events/events.service';
+import { statusEvents } from '../events/status-events';
 
 @Injectable()
 export class StatusService {
   private readonly logger = new Logger(StatusService.name);
 
-  constructor(private ledsService: LedsService, private _configService: ConfigService, private _statusGateway: StatusGateway) {}
+  constructor(private ledsService: LedsService, private _configService: ConfigService, private _statusGateway: StatusGateway, private events: EventsService) {
+    this.journalOnline = this.events.last(['online', 'offline'])?.kind === 'online' ? true : undefined;
+  }
 
   // last known reachability of the tree, to log only the changes (not every 5 seconds)
   private reachable = true;
+  // for the journal (#100): the last status, the failures in a row, what the journal says
+  private lastStatus?: LedsStatus;
+  private failures = 0;
+  private journalOnline?: boolean;
+  // the tree is told unreachable after this many failed checks in a row (a busy tree misses one sometimes)
+  static readonly OFFLINE_AFTER = 3;
 
   @Cron(CronExpression.EVERY_5_SECONDS)
   async checkStatus() {
@@ -34,6 +44,7 @@ export class StatusService {
         this.reachable = true;
       }
       this._statusGateway.sendStatus(status);
+      this.journal(status);
       // the tree does not know the address of the web interface yet (new address, NVS erased...);
       // an older firmware has no "server" field: nothing to do
       if (status.server !== undefined && this.ledsService.serverUrl && status.server !== this.ledsService.serverUrl) {
@@ -49,6 +60,27 @@ export class StatusService {
         this.reachable = false;
       }
       this._statusGateway.sendStatus(undefined);
+      this.journal(undefined);
     }
+  }
+
+  // journal of the tree (#100): what changed since the last check
+  private journal(status: LedsStatus | undefined) {
+    if (!status) {
+      if (++this.failures >= StatusService.OFFLINE_AFTER && this.journalOnline !== false) {
+        this.events.add('offline', 'Sapin injoignable', false);
+        this.journalOnline = false;
+      }
+      return;
+    }
+    this.failures = 0;
+    if (this.journalOnline !== true) {
+      this.events.add('online', 'Sapin en ligne', true);
+      this.journalOnline = true;
+    }
+    for (const event of statusEvents(this.lastStatus, status)) {
+      this.events.add(event.kind, event.text, event.ok);
+    }
+    this.lastStatus = status;
   }
 }

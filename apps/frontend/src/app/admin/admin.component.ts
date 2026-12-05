@@ -5,6 +5,7 @@ import { Subscription } from 'rxjs';
 import { NotificationService } from '../notification/notification.service';
 import { StatusService } from '../status/status.service';
 import { APP_VERSION } from '../version';
+import { EventsLogComponent } from './events-log.component';
 import { RemoteQrComponent } from './remote-qr.component';
 
 // the date of the last backup downloaded from this browser
@@ -12,7 +13,7 @@ const LAST_BACKUP_KEY = 'xmas-leds.lastBackup';
 
 @Component({
   selector: 'xmas-leds-admin',
-  imports: [RemoteQrComponent],
+  imports: [EventsLogComponent, RemoteQrComponent],
   templateUrl: './admin.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./admin.component.scss'],
@@ -28,6 +29,7 @@ export class AdminComponent implements OnInit, OnDestroy {
   downloading = false;
   uploadingIndividual = false;
   showImport = false;
+  showEvents = false;
 
   status: LedsStatus | undefined;
   received = false;

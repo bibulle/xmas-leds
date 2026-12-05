@@ -9,9 +9,10 @@ import { LedsModule } from './leds/leds.module';
 import { ProgramModule } from './program/program.module';
 import { AdminModule } from './admin/admin.module';
 import { RemoteModule } from './remote/remote.module';
+import { EventsModule } from './events/events.module';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), ImageModule, LedsModule, GeometryModule, AnimationModule, ProgramModule, AdminModule, RemoteModule],
+  imports: [ScheduleModule.forRoot(), EventsModule, ImageModule, LedsModule, GeometryModule, AnimationModule, ProgramModule, AdminModule, RemoteModule],
   controllers: [AppController],
   providers: [],
 })

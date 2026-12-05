@@ -10,6 +10,8 @@ import {
   Body,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiReturn } from '@xmas-leds/api-interfaces';
+import { EventsService } from '../events/events.service';
 import { Response } from 'express';
 import { createReadStream, createWriteStream, existsSync, readFileSync } from 'fs';
 import { ConfigService } from '@nestjs/config';
@@ -22,7 +24,13 @@ import * as unzipper from 'unzipper';
 export class AdminController {
   private readonly dataPath = join(process.cwd(), 'data');
 
-  constructor(private configService: ConfigService) {}
+  constructor(private configService: ConfigService, private events: EventsService) {}
+
+  // journal of the tree (#100): the last 24 hours, the most recent first
+  @Get('events')
+  getEvents(): ApiReturn {
+    return { events: this.events.list() };
+  }
 
   // what the Réglages page shows about the tree: its address (LEDS_IP) and its number of leds (calibration)
   @Get('info')
@@ -233,6 +241,8 @@ export class AdminController {
 
       // Clean up temp directory
       await rm(tempDir, { recursive: true, force: true });
+      // (written after the files: the journal of the backup does not replace this one)
+      this.events.add('restore', `Sauvegarde restaurée (${extractedFiles.length} fichiers)`, true);
 
       return {
         success: true,
@@ -241,6 +251,7 @@ export class AdminController {
       };
     } catch (error) {
       console.error('Import error:', error);
+      this.events.add('restore', `Échec de la restauration d'une sauvegarde : ${error.message}`, false);
       throw new InternalServerErrorException(
         `Error importing data: ${error.message}`
       );

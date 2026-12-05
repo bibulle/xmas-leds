@@ -1,0 +1,18 @@
+<div class="head">
+  <span class="hint">Le plus récent en haut</span>
+  <button class="refresh" (click)="load()" [disabled]="loading">Actualiser</button>
+</div>
+@if (failed) {
+  <p class="hint">Le journal n'a pas pu être lu.</p>
+} @else if (!loading && events.length === 0) {
+  <p class="hint">Rien ces dernières 24 heures.</p>
+}
+<ol aria-label="Événements du sapin">
+  @for (event of events; track event.time + event.text) {
+    <li [class]="event.kind" [class.ko]="event.ok === false" [class.ok]="event.ok === true">
+      <time [attr.datetime]="event.time">{{ when(event) }}</time>
+      <span class="icon" aria-hidden="true">{{ icon(event) }}</span>
+      <span class="text">{{ event.text }}</span>
+    </li>
+  }
+</ol>
