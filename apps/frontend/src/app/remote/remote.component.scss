@@ -179,6 +179,9 @@ button {
 
   .name {
     position: relative;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
     font-size: 1.05rem;
     font-weight: 500;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
@@ -294,4 +297,33 @@ button {
   font-size: 14px;
   line-height: 28px;
   text-align: center;
+}
+
+// animation played by the program (automatic mode): the program goes on after it
+.tile.in-program {
+  outline: 4px dashed #ffffff;
+  outline-offset: -6px;
+}
+.tile.in-program::after {
+  content: '🔄';
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: white;
+  font-size: 15px;
+  line-height: 28px;
+  text-align: center;
+}
+
+.big .playing {
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 400;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -11,6 +11,7 @@ export class LedsController {
     { type: 'file', name: 'animations/Neige.bin', size: '120000' },
     { type: 'file', name: 'animations/Arc-en-ciel.bin', size: '98000' },
     { type: 'file', name: 'animations/Bonbons.bin', size: '150000' },
+    { type: 'file', name: 'animations/Neige_qui_tombe_doucement_0003.bin', size: '80000' },
     { type: 'file', name: 'animations/program.csv', size: '214' },
   ];
   private ledStatus: LedsStatus = {

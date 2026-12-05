@@ -38,7 +38,11 @@ button:active{transform:scale(.96)}
 .colors label input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .tiles button{min-height:70px;padding:10px;background:#263238;color:#fff;font-weight:600}
+.tiles button{overflow-wrap:anywhere}
 .tiles button.active{outline:4px solid #ffd54f;outline-offset:-4px}
+.tiles button.prog{outline:4px dashed #fff;outline-offset:-6px}
+.tiles button.prog:after{content:' 🔄'}
+.sub{display:block;font-size:.75rem;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #msg{display:none;background:#fff3cd;border-radius:12px;padding:10px;margin-bottom:10px}
 small{display:block;text-align:center;margin-top:24px;opacity:.6}
 </style>
@@ -50,7 +54,7 @@ small{display:block;text-align:center;margin-top:24px;opacity:.6}
 <div class="top">
 <button id="power" onclick="power()"><span class="em">⏻</span><span id="powerTxt">Allumer</span></button>
 <button id="surprise" onclick="surprise()"><span class="em">🎲</span>Surprise !</button>
-<button id="auto" onclick="post('/mode?m=program')"><span class="em">🔄</span>Automatique</button>
+<button id="auto" onclick="post('/mode?m=program')"><span class="em">🔄</span>Automatique<span class="sub" id="autoAnim"></span></button>
 </div>
 <div class="row">🔅<input id="bright" type="range" min="5" max="255" onchange="post('/brightness?v='+this.value)">🔆</div>
 <h2>Couleurs</h2>
@@ -85,7 +89,9 @@ function color(c){c=c.replace('#','').toUpperCase();post('/effect?name='+(usesCo
 function render(s){
   if(!s||!s.mode)return;st=s;show('');
   $('power').className=on()?'on':'';$('powerTxt').textContent=on()?'Éteindre':'Allumer';
+  var prog=on()&&s.mode==='program'?(s.anim||''):'';
   $('auto').className=on()&&s.mode==='program'?'active':'';
+  $('autoAnim').textContent=prog.replace(/_+/g,' ');
   if(document.activeElement!==$('bright'))$('bright').value=s.brightness;
   if(document.activeElement!==$('speed'))$('speed').value=s.speed;
   $('speedRow').style.display=s.mode==='effect'&&s.effect!=='solid'?'flex':'none';
@@ -94,7 +100,7 @@ function render(s){
   b=$('effects').querySelectorAll('button');
   for(i=0;i<b.length;i++)b[i].className=on()&&s.mode==='effect'&&s.effect===EFFECTS[i][0]?'active':'';
   b=$('anims').querySelectorAll('button');
-  for(i=0;i<b.length;i++)b[i].className=on()&&s.mode==='file'&&s.file===anims[i]?'active':'';
+  for(i=0;i<b.length;i++)b[i].className=on()&&s.mode==='file'&&s.file===anims[i]?'active':(prog&&prog===anims[i]?'prog':'');
 }
 function build(){
   COLORS.forEach(function(c){var b=document.createElement('button');b.style.background='#'+c;b.setAttribute('aria-label','Couleur '+c);b.onclick=function(){color(c)};$('colors').appendChild(b)});
@@ -106,7 +112,7 @@ function loadAnims(){
   return req('/list?dir=/animations').then(function(files){
     anims=files.map(function(f){return f.name.replace(/^\/?animations\//,'')}).filter(function(n){return /\.bin$/.test(n)}).map(function(n){return n.slice(0,-4)}).sort();
     $('anims').innerHTML='';
-    anims.forEach(function(a){var b=document.createElement('button');b.textContent=a.replace(/[_-]+/g,' ');b.onclick=function(){post('/mode?m=file&name='+encodeURIComponent(a))};$('anims').appendChild(b)});
+    anims.forEach(function(a){var b=document.createElement('button');b.textContent=a.replace(/_+/g,' ');b.onclick=function(){post('/mode?m=file&name='+encodeURIComponent(a))};$('anims').appendChild(b)});
     render(st);
   }).catch(function(){})
 }

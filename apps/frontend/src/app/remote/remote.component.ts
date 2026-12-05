@@ -86,6 +86,15 @@ export class RemoteComponent implements OnInit, OnDestroy {
     return this.status?.color ?? 'FF0000';
   }
 
+  // the animation played by the program right now (automatic mode)
+  get programAnim(): string {
+    return this.isOn && this.status?.mode === 'program' ? (this.status?.anim ?? '') : '';
+  }
+
+  isAnimInProgram(name: string): boolean {
+    return !!name && this.programAnim === name;
+  }
+
   isAnimActive(name: string): boolean {
     return this.isOn && this.status?.mode === 'file' && this.status?.file === name;
   }
@@ -154,9 +163,11 @@ export class RemoteComponent implements OnInit, OnDestroy {
     return `linear-gradient(135deg, hsl(${hash}, 85%, 55%), hsl(${(hash + 70) % 360}, 85%, 45%))`;
   }
 
+  // full name, only the "_" become spaces (Sparkle_0010 -> Sparkle 0010)
   label(name: string): string {
-    return name.replace(/[_-]+/g, ' ').replace(/ 0*\d+$/, '').trim() || name;
+    return name.replace(/_+/g, ' ').trim() || name;
   }
+
 
   private setStatus(status: LedsStatus | undefined) {
     if (!status) {
