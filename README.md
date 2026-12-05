@@ -75,8 +75,8 @@ Chaque route renvoie le nouvel état du sapin (`{"status":{...}}`), aussi envoy�
 
 - **Aperçus** : les tuiles d'animations montrent un aperçu animé, dessiné aux positions des LEDs (`GET /api/remote/preview/<nom>`, calculé depuis le CSV de l'animation côté serveur ; sans ce fichier, la tuile garde un dégradé).
 - **Sur l'écran d'accueil** : la télécommande s'installe comme une application (menu du navigateur → « Ajouter à l'écran d'accueil »).
-- **QR code** : la page Admin affiche le QR code de la télécommande, à imprimer et coller près du sapin (mettre l'adresse du serveur sur le réseau, pas `localhost`).
-- **Télécommande de secours** : l'ESP32 sert lui-même une version simple de la télécommande sur `http://xmas-leds.local/` (ou son adresse IP), qui marche même quand le serveur est éteint. Elle est dans le firmware, donc mise à jour par OTA (pas besoin de `uploadfs`).
+- **QR code** : la page Réglages affiche le QR code de la télécommande, à imprimer et coller près du sapin (mettre l'adresse du serveur sur le réseau, pas `localhost`).
+- **Télécommande de secours** : l'ESP32 sert lui-même une version simple de la télécommande sur `http://xmas-leds.local/` (ou son adresse IP), qui marche même quand le serveur est éteint. Elle est dans le firmware, donc mise à jour par OTA (pas besoin de `uploadfs`). Quand le serveur répond, elle propose un lien vers la télécommande complète : l'interface donne son adresse au serveur (`POST /api/remote/server`, celle du navigateur, sauf `localhost`), qui la transmet au sapin (`POST /server?url=...`, gardée après un redémarrage, renvoyée dans le champ `server` de l'état).
 
 ## Firmware ESP32
 
@@ -135,6 +135,7 @@ Le firmware sait jouer, en plus du programme, une animation en boucle ou un effe
 | `POST /mode?m=effect` | le dernier effet choisi |
 | `POST /effect?name=..&color=RRGGBB&color2=RRGGBB&speed=1-100` | choisit un effet (et passe en mode effet) ; chaque paramètre est optionnel |
 | `POST /brightness?v=0-255` | luminosité globale (255 = couleurs inchangées), appliquée à tout : programme, effets, analyse |
+| `POST /server?url=http://192.168.1.20:4200` | adresse de l'interface, pour le lien de la page du sapin (vide : l'oublier) |
 
 Effets : `solid` (couleur unie), `breathing` (respiration), `twinkle` (scintillement de `color` sur un fond `color2`), `rainbow` (arc-en-ciel), `chase` (chenillard `color` / `color2`).
 

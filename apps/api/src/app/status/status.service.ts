@@ -34,6 +34,14 @@ export class StatusService {
         this.reachable = true;
       }
       this._statusGateway.sendStatus(status);
+      // the tree does not know the address of the web interface yet (new address, NVS erased...);
+      // an older firmware has no "server" field: nothing to do
+      if (status.server !== undefined && this.ledsService.serverUrl && status.server !== this.ledsService.serverUrl) {
+        await this.ledsService
+          .sendServerUrlToTree()
+          .then(() => this.logger.log(`Server address given to the tree: ${this.ledsService.serverUrl}`))
+          .catch((e) => this.logger.warn(`Cannot give the server address to the tree: ${e?.message ?? e}`));
+      }
     } catch (error) {
       // tree off, busy or bad WiFi: not an application error, the pages show "Led not connected"
       if (this.reachable) {

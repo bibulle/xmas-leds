@@ -165,7 +165,11 @@ export class LedsStatus {
   color2?: string; // RRGGBB
   speed?: number; // 1-100
   brightness?: number; // 0-255
+  server?: string; // address of the server known by the tree (its page links to the full remote), absent with an older firmware
 }
+
+// address of the web interface given to the tree: http(s)://host[:port][/path]
+export const SERVER_URL_PATTERN = /^https?:\/\/[A-Za-z0-9.:/_-]{1,110}$/;
 
 export type LedsMode = 'program' | 'file' | 'effect';
 export const LEDS_EFFECTS = ['solid', 'breathing', 'twinkle', 'rainbow', 'chase'] as const;

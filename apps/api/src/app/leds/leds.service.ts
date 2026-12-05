@@ -1,7 +1,7 @@
 import { HttpService } from '@nestjs/axios';
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { Led, LedsEffectParams, LedsMode, LedsStatus } from '@xmas-leds/api-interfaces';
-import { existsSync, readFileSync } from 'fs';
+import { Led, LedsEffectParams, LedsMode, LedsStatus, SERVER_URL_PATTERN } from '@xmas-leds/api-interfaces';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { ConfigService } from '@nestjs/config';
 import { lastValueFrom, map } from 'rxjs';
 
@@ -15,7 +15,36 @@ export class LedsService {
   //private readonly LEDS_IP = '192.168.0.129:85';
   // private readonly LEDS_IP = 'localhost:85';
 
-  constructor(private httpService: HttpService, private _configService: ConfigService) {}
+  constructor(private httpService: HttpService, private _configService: ConfigService) {
+    try {
+      const url = existsSync(this.serverUrlFile) ? readFileSync(this.serverUrlFile).toString().trim() : '';
+      if (SERVER_URL_PATTERN.test(url)) this.serverUrl = url;
+    } catch {
+      // unknown
+    }
+  }
+
+  // ====================================
+  // Address of the web interface, given to the tree: its page links to the full remote (#87)
+  // (sent by the browser, which knows it; kept in data/server-url.txt)
+  // ====================================
+  private readonly serverUrlFile = 'data/server-url.txt';
+  serverUrl = '';
+
+  setServerUrl(url: string) {
+    if (url === this.serverUrl) return;
+    this.serverUrl = url;
+    try {
+      mkdirSync('data', { recursive: true });
+      writeFileSync(this.serverUrlFile, url);
+    } catch (error) {
+      this.logger.warn(`Cannot save the server address: ${error}`);
+    }
+  }
+
+  async sendServerUrlToTree(): Promise<void> {
+    await this.liveCall('/server', { url: this.serverUrl });
+  }
 
   // ====================================
   // Robustness (#35)

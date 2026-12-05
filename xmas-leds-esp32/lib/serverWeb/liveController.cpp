@@ -5,11 +5,12 @@
 #include "live.h"
 #include "responseUtils.h"
 #include "serverWeb.h"
+#include "serverUrl.h"
 
 // Every route answers with the current state: {"mode":"effect","on":true,...}
 static void sendState()
 {
-  server.send(200, "application/json", "{" + live_statusFields() + "}");
+  server.send(200, "application/json", "{" + live_statusFields() + serverUrl_statusField() + "}");
 }
 
 static bool checkPost()

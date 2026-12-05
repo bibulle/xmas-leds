@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpException, HttpStatus, Logger, Param, Post } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiReturn, LEDS_EFFECTS, LedAnimPreview, LedsEffect, LedsEffectParams } from '@xmas-leds/api-interfaces';
+import { ApiReturn, LEDS_EFFECTS, LedAnimPreview, LedsEffect, LedsEffectParams, SERVER_URL_PATTERN } from '@xmas-leds/api-interfaces';
 import { existsSync, readFileSync, statSync } from 'fs';
 import { buildAnimPreview } from './anim-preview';
 import { LedsService } from '../leds/leds.service';
@@ -112,6 +112,17 @@ export class RemoteController {
     }
     await (on ? this.ledsService.startAnims() : this.ledsService.stopAnims());
     return this.status();
+  }
+
+  // the address of the web interface, as the browser sees it: the page of the tree links to it (#87)
+  // (the status check gives it to the tree when it does not have it)
+  @Post('server')
+  setServerUrl(@Body('url') url: string): ApiReturn {
+    if (typeof url !== 'string' || !SERVER_URL_PATTERN.test(url)) {
+      throw new HttpException('Bad request (url should be http(s)://host[:port])', HttpStatus.BAD_REQUEST);
+    }
+    this.ledsService.setServerUrl(url);
+    return { ok: 'OK' };
   }
 
   // ------------------------------------------------------------------
