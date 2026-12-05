@@ -4,14 +4,13 @@ import { Observable } from 'rxjs';
 import { ConfigService } from '../../config.service';
 import { NotificationService } from '../../notification/notification.service';
 import { CaptureService } from './capture.service';
-import { JsonPipe } from '@angular/common';
 
 @Component({
     selector: 'xmas-leds-capture',
     templateUrl: './capture.component.html',
     styleUrls: ['./capture.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [WebcamModule, JsonPipe]
+    imports: [WebcamModule]
 })
 export class CaptureComponent {
   private captureService = inject(CaptureService);

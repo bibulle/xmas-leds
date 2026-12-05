@@ -2,8 +2,8 @@
   <div class="center"></div>
   @if (showWebcam) {
     <webcam
-      [height]="500"
-      [width]="500"
+      [height]="576"
+      [width]="1024"
       [trigger]="triggerObservable"
       (imageCapture)="handleImage($event)"
       [allowCameraSwitch]="true"
@@ -13,12 +13,7 @@
       (initError)="handleInitError($event)"
     ></webcam>
   }
+  @if (errors.length > 0) {
+    <p class="error">Caméra indisponible : {{ errors[errors.length - 1].message }}</p>
+  }
 </div>
-@if (errors.length > 0) {
-  <h4>Messages :</h4>
-}
-@for (error of errors; track error) {
-  <ul>
-    <li>{{ error | json }}</li>
-  </ul>
-}

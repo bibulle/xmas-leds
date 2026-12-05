@@ -24,11 +24,42 @@ export class AnalyseService {
   private avancementTrigger: BehaviorSubject<Advancement> = new BehaviorSubject<Advancement>(new Advancement());
 
   private imageWidth = NaN;
+  private imageHeight = NaN;
   private rois: any[][] = [[], [], [], []];
   private points: Point[] = [];
+  // the leds found on each face, in fraction of the image (null: not found), for the page
+  private found: (FoundLed | null)[][] = [[], [], [], []];
+  private foundTrigger = new BehaviorSubject<(FoundLed | null)[][]>(this.found);
 
+  // back to the start (stops the face being captured)
   async resetAnalyse() {
+    this.rois = [[], [], [], []];
+    this.found = [[], [], [], []];
+    this.points = [];
+    this.foundTrigger.next(this.found);
     this.avancementTrigger.next(new Advancement());
+  }
+
+  // stops the face being captured (it will be captured again from the first led)
+  stopFace() {
+    const a = this.avancementTrigger.value;
+    if (a.status === Status.GETTING_LED) {
+      this.avancementTrigger.next(new Advancement(Status.WAITING, a.angle));
+    }
+  }
+
+  // the calculated positions (3D check before saving)
+  getPoints(): Point[] {
+    return this.points;
+  }
+
+  // size of the last captured image
+  getImageSize(): { width: number; height: number } {
+    return { width: this.imageWidth, height: this.imageHeight };
+  }
+
+  foundObservable(): Observable<(FoundLed | null)[][]> {
+    return this.foundTrigger.asObservable();
   }
   async nextStepAnalyse() {
     this.ledsService.toggleStartAnims(false);
@@ -56,6 +87,8 @@ export class AnalyseService {
     // We were waiting for next angle
     if (status === Status.WAITING) {
       this.avancementTrigger.next(new Advancement(Status.GETTING_LED, angle, 0));
+      this.found[angle / 90] = [];
+      this.foundTrigger.next(this.found);
 
       // manage all leds for this angle
       this.rois[angle / 90] = await lastValueFrom(
@@ -160,6 +193,8 @@ export class AnalyseService {
       });
       // calculate roi and position
       const roi = await this.handleImage(angle, led, url);
+      this.found[angle / 90][led] = roi ? { x: roi.x / this.imageWidth, y: roi.y / this.imageHeight } : null;
+      this.foundTrigger.next(this.found);
       if (this.configService.isWaitBetweenLedsEnable()) {
         await new Promise((resolve) => setTimeout(resolve, 4000));
       }
@@ -211,6 +246,7 @@ export class AnalyseService {
         .then((image) => {
           this.imageTrigger.next(image);
           this.imageWidth = image.width;
+          this.imageHeight = image.height;
 
           // move it to grey (to have only one channel)
           const grey = image.grey({
@@ -443,6 +479,11 @@ export enum ThresholdAlgorithm {
   SHANBHAG = 'shanbhag',
   TRIANGLE = 'triangle',
   YEN = 'yen',
+}
+
+export interface FoundLed {
+  x: number; // 0..1 from the left of the image
+  y: number; // 0..1 from the top of the image
 }
 
 class Point2DTaille {
