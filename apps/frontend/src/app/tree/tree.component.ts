@@ -150,7 +150,12 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
     if (changes['view'] && !changes['view'].firstChange) {
       this.applyView();
     }
+    // the same points again (a new array with the same positions): keep the camera where the user put it
+    if (changes['points'] && this.samePoints(this.points)) {
+      return;
+    }
     if (changes['points'] && this.points.length > 0 && this.camera) {
+      this.shownPoints = this.points.map((p) => ({ ...p }));
       // change the Camera
       const maxZ = this.points.reduce((p, c) => (p > c.z ? p : c.z), -Infinity);
       // console.log(maxZ);
@@ -189,6 +194,17 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
         this.leds.push(led);
       });
     }
+  }
+
+  // the points on the scene
+  private shownPoints: Point[] = [];
+
+  private samePoints(points: Point[]): boolean {
+    return (
+      this.leds.length > 0 &&
+      points.length === this.shownPoints.length &&
+      points.every((p, i) => p.x === this.shownPoints[i].x && p.y === this.shownPoints[i].y && p.z === this.shownPoints[i].z)
+    );
   }
 
   ngOnInit() {

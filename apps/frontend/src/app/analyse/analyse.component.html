@@ -1,86 +1,191 @@
-<div class="h-full flex flex-row">
-  <div class="p-4 grow">
-    <div class="flex justify-center">
-      <button mat-raised-button color="primary" class="mr-4 w-24" (click)="resetAnalyse()">Recommencer</button>
-      <button mat-raised-button color="accent" class="w-64" (click)="nextStepAnalyse()" [disabled]="advancement.status !== 0 && advancement.status !== 3">
-        &nbsp;@if (advancement.status === 0) {
-        <span>Lancer la prise de vue ({{ advancement.angle ? advancement.angle : 0 }}°)</span>
-      }
-      @if (advancement.status === 3) {
-        <span>Enregistrer</span>
-      }
-    </button>
-  </div>
-  <div class="flex justify-center pt-4 text-secondary-dark">
-    @if (advancement.status === 1) {
-      <div class="state">
-        Running <span>{{ advancement.angle ? advancement.angle : 0 }}°</span>@if (advancement.led) {
-        <span> : {{ advancement.led }}/{{ config.ledCount }}</span>
-      }
-    </div>
-  }
-  @if (advancement.status === 2) {
-    <div class="state">Calcul en cours…</div>
-  }
-  @if (advancement.status === 4) {
-    <div class="state">Enregistrement…</div>
-  }
-</div>
-<div class="flex justify-center pt-4">
-  <button mat-raised-button color="primary" class="mr-4 w-24" (click)="showConf = !showConf">{{ showConf ? '-' : '+' }}</button>
-  <mat-card [class.opacity-0]="!showConf" class="mat-app-background pt-4 pr-4 pl-4 w-64">
-    <div class="flex">
-      <mat-checkbox class="" [checked]="config.loadCaptureFromDisk" (change)="toogleLoadCaptureFromDisk()">loadCaptureFromDisk</mat-checkbox>
-    </div>
-    <div class="flex">
-      <mat-checkbox class="" [checked]="config.dontUseLed" (change)="toogleDontUseLed()">dontUseLed</mat-checkbox>
-    </div>
-    <div class="flex">
-      <mat-checkbox class="" [checked]="config.waitBetweenLeds" (change)="toogleWaitBetweenLeds()">waitBetweenLeds</mat-checkbox>
-    </div>
-    <div class="flex">
-      <mat-checkbox class="" [checked]="config.dontSaveCsvToBackend" (change)="toogleDontSaveCsvToBackend()">dontSaveCsvToBackend</mat-checkbox>
-    </div>
-    <div class="flex">
-      <mat-checkbox class="" [checked]="config.useBaseFile" (change)="toogleUseBaseFile()">useBaseFile</mat-checkbox>
-    </div>
-    <div class="flex flex-col">
-      <mat-form-field class="flex">
-        <mat-label>ledCount</mat-label>
-        <input matInput class="led-count" type="number" min="2" max="400" [value]="config.ledCount" (change)="setLedCount($event)" />
-      </mat-form-field>
-    </div>
-  </mat-card>
-</div>
-</div>
-<div class="p-4 grow">
-  <div class="flex justify-center">
-    @if (!config.loadCaptureFromDisk) {
-      <xmas-leds-capture></xmas-leds-capture>
-    }
-    @if (config.loadCaptureFromDisk) {
-      <div class="not-capture">
-        <img src="/assets/img/camera-off-1.svg" alt="Caméra éteinte" />
-      </div>
-    }
-  </div>
-  @if (image) {
-    <div class="flex justify-center pt-3">
-      <img [src]="image.toDataURL()" width="500" alt="Image capturée" />
-    </div>
-  }
-  <!-- <div class="snapshot" *ngIf="grey">
-  <img [src]="grey.toDataURL()"/>
-</div> -->
-<!-- <div class="snapshot" *ngIf="mask">
-<img [src]="mask.toDataURL()"/>
-</div> -->
-<div class="flex justify-center">
-  @for (img of roiImg; track $index) {
+<div class="page">
+  <header class="head">
     <div>
-      <img [src]="img.toDataURL()" alt="Zone détectée" />
+      <h1>Calibration du sapin</h1>
+      <p>À faire une fois par installation : la caméra repère chaque LED pour que les animations suivent la forme du sapin.</p>
     </div>
-  }
-</div>
-</div>
+    @if (step !== 'camera') {
+      <button class="xl-btn" (click)="restart()">Recommencer</button>
+    }
+  </header>
+
+  <ol class="steps" aria-label="Étapes">
+    @for (s of steps; track s.title) {
+      <li [class]="s.state" [attr.aria-current]="s.state === 'cur' ? 'step' : null">
+        <span class="dot">{{ s.state === 'done' ? '✓' : $index + 1 }}</span>
+        <span class="txt">
+          <span class="title">{{ s.title }}</span>
+          <span class="sub">{{ s.sub }}</span>
+        </span>
+      </li>
+    }
+  </ol>
+
+  <div class="layout">
+    <section class="xl-card main" aria-label="Calibration">
+      <!-- the camera stays in the page during the captures (it is used for the snapshots) -->
+      @if (step === 'camera' || step === 'capture') {
+        <div class="stage" [class.has-image]="step === 'capture' && imageUrl">
+          @if (step === 'capture' && imageUrl) {
+            <div class="shot">
+              <img [src]="imageUrl" alt="Dernière image de la caméra, LED repérée encadrée" />
+              @for (d of dots; track $index) {
+                <span class="led" [style.left.%]="d.x * 100" [style.top.%]="d.y * 100"></span>
+              }
+            </div>
+          }
+          @if (!config.loadCaptureFromDisk) {
+            <xmas-leds-capture class="live" [class.inset]="step === 'capture' && imageUrl"></xmas-leds-capture>
+          } @else if (!(step === 'capture' && imageUrl)) {
+            <div class="no-cam">
+              <img src="/assets/img/camera-off-1.svg" alt="" />
+              <span>Les images enregistrées lors d'une calibration précédente sont utilisées (réglage avancé).</span>
+            </div>
+          }
+          <div class="badges">
+            @if (resolution) {
+              <span>Caméra · {{ resolution }}</span>
+            }
+            @if (step === 'capture') {
+              <span class="face">Face {{ advancement.angle || 0 }}°</span>
+            }
+          </div>
+        </div>
+      }
+
+      @switch (step) {
+        @case ('camera') {
+          <div class="bar">
+            <p class="msg">
+              Le sapin entier doit tenir dans l'image, le tronc sur la ligne du milieu. Si l'ordinateur a plusieurs caméras, l'icône en haut à droite de l'image
+              permet d'en changer.
+            </p>
+            <button class="xl-btn primary" (click)="start()">Commencer les prises de vue</button>
+          </div>
+        }
+        @case ('capture') {
+          <div class="bar">
+            @if (config.useBaseFile) {
+              <p class="msg">Réglage avancé : les positions du fichier de base sont reprises, sans prise de vue.</p>
+              <button class="xl-btn primary" (click)="next()">Reprendre les positions</button>
+            } @else {
+              <div class="progress">
+                <div class="progress-row">
+                  <span>LED repérées sur cette face</span>
+                  <span><strong>{{ foundCount(face) }}</strong> / {{ config.ledCount }}</span>
+                </div>
+                <div class="track"><div [style.width.%]="(100 * ledIndex) / config.ledCount"></div></div>
+                <span class="hint">
+                  @if (capturing) {
+                    LED {{ ledIndex }} sur {{ config.ledCount }}…
+                  } @else if (face > 0 && ledIndex === 0) {
+                    Tournez le sapin d'un quart de tour (toujours dans le même sens), puis lancez la face {{ advancement.angle }}°.
+                  } @else if (ledIndex > 0) {
+                    Face arrêtée : elle sera reprise depuis la première LED.
+                  } @else {
+                    Éteignez la lumière de la pièce, puis lancez la première face.
+                  }
+                </span>
+              </div>
+              @if (capturing) {
+                <button class="xl-btn" (click)="stopFace()">Arrêter</button>
+              } @else {
+                <button class="xl-btn primary" (click)="next()">Lancer la face {{ advancement.angle || 0 }}°</button>
+              }
+            }
+          </div>
+        }
+        @case ('check') {
+          @if (advancement.status === Status.CALCULATING) {
+            <div class="calc">Calcul des positions en 3D…</div>
+          } @else {
+            <div class="screen">
+              <xmas-leds-tree [points]="placedPoints" [fill]="true"></xmas-leds-tree>
+            </div>
+            <div class="bar">
+              <p class="msg">
+                <strong>{{ placedPoints.length }}</strong> LED placées sur {{ points.length }}.
+                @if (missing.length > 0) {
+                  <br />
+                  <span class="warn">
+                    {{ missing.length }} LED non repérée{{ missing.length > 1 ? 's' : '' }} (allumée{{ missing.length > 1 ? 's' : '' }} sur le sapin) :
+                    {{ missing.slice(0, 20).join(', ') }}{{ missing.length > 20 ? '…' : '' }}
+                  </span>
+                }
+              </p>
+              <button class="xl-btn primary" (click)="next()">Enregistrer les positions</button>
+            </div>
+          }
+        }
+        @case ('save') {
+          @if (!saved) {
+            <div class="calc">Enregistrement…</div>
+          } @else {
+            <div class="finished">
+              <span class="big">✓</span>
+              <h2>Positions enregistrées</h2>
+              <p class="msg">Les animations du Studio suivent maintenant la forme du sapin.</p>
+              <div class="actions">
+                <a class="xl-btn primary" routerLink="/studio">Aller au Studio</a>
+                <button class="xl-btn" (click)="restart()">Refaire une calibration</button>
+              </div>
+            </div>
+          }
+        }
+      }
+    </section>
+
+    <aside class="side">
+      <section class="xl-card">
+        <h2>Les 4 faces</h2>
+        <div class="faces">
+          @for (angle of angles; track angle) {
+            <div class="face-card" [class]="faceState($index).kind">
+              <span class="angle">{{ angle }}°</span>
+              <span class="state">{{ faceState($index).label }}</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="xl-card">
+        <h2>Conseils</h2>
+        <p class="tip">Pièce dans le noir, caméra fixe, le sapin entier dans le cadre. Après chaque face, tournez le sapin d'un quart de tour dans le même sens.</p>
+        <p class="tip">Une face prend quelques minutes : chaque LED est allumée seule puis photographiée. À la fin, l'étape 3 montre le sapin en 3D avant d'enregistrer.</p>
+      </section>
+
+      <section class="xl-card advanced">
+        <button class="adv-head" [attr.aria-expanded]="showAdvanced" (click)="showAdvanced = !showAdvanced">
+          <h2>Avancé</h2>
+          <span>{{ showAdvanced ? '−' : '+' }}</span>
+        </button>
+        @if (showAdvanced) {
+          <label class="field">
+            <span>Nombre de LED</span>
+            <input type="number" min="2" max="1000" [value]="config.ledCount" (change)="setLedCount($event)" />
+          </label>
+          <label class="check">
+            <input type="checkbox" [checked]="config.loadCaptureFromDisk" (change)="toogleLoadCaptureFromDisk()" />
+            <span>Rejouer les images enregistrées<small>sans caméra, avec les photos de la dernière calibration</small></span>
+          </label>
+          <label class="check">
+            <input type="checkbox" [checked]="config.dontUseLed" (change)="toogleDontUseLed()" />
+            <span>Ne pas allumer les LED<small>pour essayer sans le sapin</small></span>
+          </label>
+          <label class="check">
+            <input type="checkbox" [checked]="config.waitBetweenLeds" (change)="toogleWaitBetweenLeds()" />
+            <span>Attendre 4 s entre deux LED<small>pour suivre la détection pas à pas</small></span>
+          </label>
+          <label class="check">
+            <input type="checkbox" [checked]="config.useBaseFile" (change)="toogleUseBaseFile()" />
+            <span>Reprendre le fichier de base<small>les positions déjà connues, sans prise de vue</small></span>
+          </label>
+          <label class="check">
+            <input type="checkbox" [checked]="config.dontSaveCsvToBackend" (change)="toogleDontSaveCsvToBackend()" />
+            <span>Ne rien enregistrer<small>pour un essai : les positions actuelles sont gardées</small></span>
+          </label>
+        }
+      </section>
+    </aside>
+  </div>
 </div>

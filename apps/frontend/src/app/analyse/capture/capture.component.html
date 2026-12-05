@@ -2,8 +2,8 @@
   <div class="center"></div>
   @if (showWebcam) {
     <webcam
-      [height]="500"
-      [width]="500"
+      [height]="576"
+      [width]="1024"
       [trigger]="triggerObservable"
       (imageCapture)="handleImage($event)"
       [allowCameraSwitch]="true"
@@ -13,12 +13,13 @@
       (initError)="handleInitError($event)"
     ></webcam>
   }
+  @if (!secure) {
+    <div class="error">
+      <p><strong>Le navigateur bloque la caméra sur cette adresse</strong> ({{ origin }}) : il ne la donne qu'aux pages en https ou en http://localhost.</p>
+      <p>Solutions : ouvrir la page en http://localhost sur l'ordinateur où tourne le serveur, la servir en https, ou, dans Chrome, ajouter {{ origin }} à
+        <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> puis relancer Chrome.</p>
+    </div>
+  } @else if (errors.length > 0) {
+    <p class="error">{{ errorMessage }}</p>
+  }
 </div>
-@if (errors.length > 0) {
-  <h4>Messages :</h4>
-}
-@for (error of errors; track error) {
-  <ul>
-    <li>{{ error | json }}</li>
-  </ul>
-}
