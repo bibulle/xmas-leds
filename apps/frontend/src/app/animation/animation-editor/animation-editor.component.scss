@@ -1,144 +1,412 @@
-// :host {
-//   flex-grow: 1;
+:host {
+  display: block;
+}
 
-//   .buttons {
-//     padding-right: 1em;
-//     display: flex;
-//     flex-direction: column;
-//     .button-line {
-//       padding-top: 0.4em;
-//       padding-bottom: 0.4em;
-//       display: flex;
-//       justify-content: flex-start;
-//       align-items: center;
-//       background-color: lightgray;
-//       height: 2em;
-//       .separator {
-//         position: absolute;
-//         border-right-style: dashed;
-//         border-left-style: dashed;
-//         border-color: darkgray;
-//         bottom: 0;
-//         top: 0;
-//         text-align: center;
-//         vertical-align: middle;
-//         line-height: 2.5em;
-//       }
-//       .separator.local {
-//         left: 9.8em;
-//         width: 8.2em;
-//       }
-//       .separator.server {
-//         left: 19.1em;
-//         width: 9.5em;
-//       }
-//       .separator.tree {
-//         left: 29.6em;
-//         width: 8.2em;
-//       }
-//       span {
-//         width: 10em;
-//         line-height: 2em;
-//         margin-left: 0.2em;
-//       }
-//       // button,
-//       // div,
-//       // label {
-//       //   width: 11%;
-//       // }
-//       button.btn {
-//         width: 3em;
-//         margin-right: 0.5em;
-//         font-size: 1em;
-//         z-index: 100;
-//       }
-//       button:disabled,
-//       button[disabled] {
-//         opacity: 0.3;
-//       }
-//       span.fileUploadButton {
-//         line-height: 2em;
-//         width: auto;
-//         min-width: 11%;
-//         padding-right: 0.2em;
-//       }
-//       .inputfile {
-//         width: 0.1px;
-//         height: 0.1px;
-//         opacity: 0;
-//         overflow: hidden;
-//         position: absolute;
-//         z-index: -1;
-//       }
-//     }
-//     .button-line:nth-child(even) {
-//       filter: brightness(0.93);
-//     }
-//     .button-line:nth-child(odd) {
-//       filter: brightness(0.98);
-//     }
-//   }
+.studio {
+  padding: 24px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
 
-//   .file {
-//     overflow: scroll;
-//     display: none;
-//     flex-direction: column;
-//     padding: 0.5em;
-//     .line {
-//       display: flex;
-//       flex-direction: row;
-//       font-size: small;
-//       border-bottom-style: solid;
-//       border-bottom-color: lightgrey;
-//       .duration {
-//         padding-right: 1em;
-//         padding-left: 1em;
-//       }
-//       .leds {
-//         display: flex;
-//         flex-wrap: wrap;
-//         .led {
-//           display: flex;
-//         }
-//       }
-//     }
-//   }
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  p {
+    margin: 4px 0 0;
+    color: var(--xl-muted);
+  }
+}
 
-//   .options {
-//     position: absolute;
-//     background-color: lightgray;
-//     border-width: 1px;
-//     border-style: solid;
-//     border-color: grey;
-//     display: flex;
-//     flex-direction: column;
-//     padding: 0.3em;
-//     min-width: 10em;
-//     .option {
-//       display: flex;
-//       padding-bottom: 0.2em;
-//       div {
-//         padding-right: 0.3em;
-//         width: 7em;
-//       }
-//       input {
-//         flex-grow: 1;
-//       }
-//       .unit {
-//         width: 1.5em;
-//         padding-left: 0.2em;
-//       }
-//     }
-//   }
-//   .options.hide {
-//     display: none;
-//   }
-// }
+.gen-item {
+  height: auto;
+  padding: 8px 16px;
+  line-height: 1.3;
+  .gen-name {
+    display: block;
+    font-weight: 600;
+  }
+  .gen-hint {
+    display: block;
+    font-size: 12px;
+    color: var(--xl-muted);
+  }
+}
 
-// Native color picker inside a mat-form-field
-input.color-input {
-  height: 2em;
-  padding: 0;
-  border: none;
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.muted {
+  margin: 0;
+  color: var(--xl-muted);
+  line-height: 1.5;
+}
+
+// --- library ---
+.library {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100vh - 160px);
+  .xl-search input {
+    width: 100%;
+  }
+}
+.groups {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.group-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--xl-muted);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--xl-muted-2);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+  &:hover {
+    background: var(--xl-surface-2);
+    color: var(--xl-text);
+  }
+  &.on {
+    background: var(--xl-surface-2);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: inset 2px 0 0 var(--xl-accent);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--xl-accent);
+  }
+}
+.item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-tag {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--xl-accent-hover);
+}
+
+// --- stage ---
+.stage {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.views {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--xl-bg);
+  button {
+    min-width: 64px;
+    height: 32px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--xl-muted-2);
+    font: inherit;
+    cursor: pointer;
+    &.on {
+      background: var(--xl-surface-2);
+      color: #fff;
+      font-weight: 600;
+    }
+  }
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--xl-muted-2);
+  cursor: pointer;
+  input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--xl-accent);
+  }
+}
+.screen {
+  position: relative;
+  height: min(62vh, 560px);
+  min-height: 300px;
+  border-radius: 12px;
+  background: var(--xl-bg);
+  xmas-leds-tree {
+    position: absolute;
+    inset: 0;
+  }
+}
+.screen-note {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(11, 15, 20, 0.85);
+  color: var(--xl-muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+.player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--xl-text);
+  color: var(--xl-bg);
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--xl-accent);
+    outline-offset: 2px;
+  }
+}
+.timeline {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--xl-border-strong);
+  overflow: hidden;
+  div {
+    height: 100%;
+    background: var(--xl-accent);
+  }
+}
+.times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--xl-muted);
+}
+
+// --- settings ---
+.settings {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.name-row {
+  display: flex;
+  gap: 8px;
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--xl-border-strong);
+  background: var(--xl-bg);
+  color: var(--xl-text);
+  font: inherit;
+  &:focus {
+    outline: none;
+    border-color: var(--xl-accent);
+  }
+}
+.field-hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--xl-muted);
+  &.warn {
+    color: var(--xl-accent-hover);
+  }
+}
+.sep {
+  height: 1px;
+  background: var(--xl-border);
+}
+.param-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  span:first-child {
+    color: var(--xl-muted-2);
+  }
+}
+mat-slider {
+  width: 100%;
+  margin: 0;
+}
+.images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.image {
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: var(--xl-bg);
+  cursor: pointer;
+  &.on {
+    border-color: var(--xl-accent);
+  }
+}
+.colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+  &:focus-within .swatch {
+    outline: 2px solid var(--xl-accent);
+  }
+}
+.swatch {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--xl-sidebar);
+  outline: 1px solid var(--xl-border-strong);
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+.color-name {
+  font-size: 13px;
+  color: var(--xl-muted-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  .xl-btn {
+    justify-content: center;
+  }
+}
+.save-row {
+  display: flex;
+  gap: 8px;
+  .xl-btn:first-child {
+    flex: 1;
+  }
+}
+.xl-btn.small {
+  height: 42px;
+  padding: 0 12px;
+}
+.xl-btn.icon {
+  width: 44px;
+  padding: 0;
+}
+.empty p {
+  margin: 0;
+  color: var(--xl-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 1279px) {
+  .layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .settings {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .studio {
+    padding: 16px 12px 24px;
+    gap: 16px;
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .library {
+    max-height: 260px;
+  }
+  .screen {
+    height: 340px;
+  }
 }

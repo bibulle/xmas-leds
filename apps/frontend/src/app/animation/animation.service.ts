@@ -9,6 +9,15 @@ import { LedAnimationVertical } from './led-animation-vertical';
 import { LedAnimationSparkle } from './led-animation-sparkle';
 import { LedAnimationImage } from './led-animation-image';
 
+// playback of an animation on the 3D tree (Studio player)
+export interface VisuProgress {
+  playing: boolean;
+  index: number; // current line
+  total: number; // number of lines
+  elapsedMs: number;
+  totalMs: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -21,12 +30,18 @@ export class AnimationService {
 
   changingColor: Subject<Led> = new Subject();
   animationsListNeedRefresh: Subject<boolean> = new Subject();
+  visuProgress: Subject<VisuProgress> = new Subject();
+  // a new playback (or a stop) ends the previous one
+  private visuRun = 0;
 
+  // stops with the 3D playback started just before (stopVisu or another playback)
   async mimicToTree(lines: Line[]) {
     let start = Date.now();
+    const run = this.visuRun;
 
     let index = 0;
     for await (const l of lines) {
+      if (run !== this.visuRun) return;
       await this.ledsService.changeSomeLeds(l.leds);
 
       const millis = Date.now() - start;
@@ -87,25 +102,37 @@ export class AnimationService {
   }
 
   async visuByLine(lines: Line[], divisor = 1): Promise<void> {
-    console.log(`visuByLine : ./${lines.length}`);
+    const run = ++this.visuRun;
+    const totalMs = lines.reduce((t, l) => t + l.duration, 0);
     return new Promise<void>((resolve) => {
-      this.visuByLineIndex(lines, 0, divisor, resolve);
+      this.visuByLineIndex(lines, 0, divisor, resolve, run, 0, totalMs);
     });
   }
-  visuByLineIndex(lines: Line[], index: number, divisor: number, resolve: (value: void | PromiseLike<void>) => void): void {
-    if (index >= lines.length) {
-      console.log(`visuByLineIndex : ${index}/${lines.length} resolve`);
+
+  stopVisu() {
+    this.visuRun++;
+    this.visuProgress.next({ playing: false, index: 0, total: 0, elapsedMs: 0, totalMs: 0 });
+  }
+
+  private visuByLineIndex(lines: Line[], index: number, divisor: number, resolve: (value: void | PromiseLike<void>) => void, run: number, elapsedMs: number, totalMs: number): void {
+    if (run !== this.visuRun) {
+      // stopped, or replaced by another playback
       resolve();
-    } else {
-      const line = lines[index];
-      line.leds.forEach((l) => {
-        this.changingColor.next({ index: l.index, r: l.r/divisor, g: l.g/divisor, b: l.b/divisor });
-      });
-      setTimeout(() => {
-        index += 1;
-        this.visuByLineIndex(lines, index, divisor, resolve);
-      }, line.duration);
+      return;
     }
+    if (index >= lines.length) {
+      this.visuProgress.next({ playing: false, index, total: lines.length, elapsedMs: totalMs, totalMs });
+      resolve();
+      return;
+    }
+    const line = lines[index];
+    this.visuProgress.next({ playing: true, index, total: lines.length, elapsedMs, totalMs });
+    line.leds.forEach((l) => {
+      this.changingColor.next({ index: l.index, r: l.r / divisor, g: l.g / divisor, b: l.b / divisor });
+    });
+    setTimeout(() => {
+      this.visuByLineIndex(lines, index + 1, divisor, resolve, run, elapsedMs + line.duration, totalMs);
+    }, line.duration);
   }
 
   // name: the name chosen by the user (cleaned by the server, a version number is added if it is taken)

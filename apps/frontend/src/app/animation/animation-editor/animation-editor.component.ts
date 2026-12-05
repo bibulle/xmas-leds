@@ -1,59 +1,77 @@
- 
-import { Component, ElementRef, Input, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { MatSelectChange, MatSelect, MatOption } from '@angular/material/select';
-import { ANIM_NAME_MAX, Color, ImageAnimation, Led, LedAnimOption, LedAnimOptionColor, LedAnimOptionType, LedAnimation, Point, cleanAnimName } from '@xmas-leds/api-interfaces';
-import { catchError, of } from 'rxjs';
-import { LedsService } from '../../leds/leds.service';
-import { NotificationService } from '../../notification/notification.service';
+import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { MatSlider, MatSliderThumb } from '@angular/material/slider';
+import { ANIM_NAME_MAX, Color, ImageAnimation, LedAnimOption, LedAnimOptionType, LedAnimation, Point, cleanAnimName } from '@xmas-leds/api-interfaces';
+import { Subscription } from 'rxjs';
 import { AnimationService } from '../animation.service';
 import { LedAnimationVertical } from '../led-animation-vertical';
 import { LedAnimationSparkle } from '../led-animation-sparkle';
-import { FileUploadService } from '../file-upload/file-upload.service';
 import { LedAnimationImage } from '../led-animation-image';
-import { MatFormField, MatHint, MatLabel, MatInput, MatSuffix } from '@angular/material/input';
-import { MatButton } from '@angular/material/button';
 import { PixelCanvasComponent } from '../pixel-canvas/pixel-canvas.component';
+import { TreeComponent, TreeView } from '../../tree/tree.component';
 
+interface LibraryGroup {
+  name: string;
+  items: LedAnimation[];
+}
+
+// readable names of the generators and of their options (the option names are stored in the files: not renamed)
+const GENERATOR_LABELS: Record<string, string> = { Vertical: 'Vertical', Sparkle: 'Étincelles', Image: 'Image' };
+const GENERATOR_HINTS: Record<string, string> = {
+  Vertical: 'Des traînées qui montent en tournant autour du sapin',
+  Sparkle: 'Des étincelles sur un fond de couleurs',
+  Image: 'Une image animée projetée sur le sapin',
+};
+const OPTION_LABELS: Record<string, string> = {
+  Duration: 'Durée',
+  'Nb step': 'Nombre de pas',
+  'Nb sparkle': "Nombre d'étincelles",
+  'Tail size': 'Longueur de la traîne',
+  'Nb step vert': 'Pas verticaux',
+  'Nb step rota': 'Pas de rotation',
+  'Rotation tot': 'Rotation totale',
+  'Angle X': 'Inclinaison X',
+  'Angle Y': 'Inclinaison Y',
+  'Angle Z': 'Inclinaison Z',
+  'Color Sparkle': 'Étincelle',
+  'Color 1': 'Fond 1',
+  'Color 2': 'Fond 2',
+  'Color 3': 'Fond 3',
+  'Color 4': 'Fond 4',
+  'Color 5': 'Fond 5',
+  'Color 1 bas': 'Bas 1',
+  'Color 2 bas': 'Bas 2',
+  'Color 1 haut': 'Haut 1',
+  'Color 2 haut': 'Haut 2',
+};
+
+/**
+ * Studio (#87): library of the saved animations, 3D preview with a player, settings of the animation
+ */
 @Component({
-    selector: 'xmas-leds-animation-editor',
-    templateUrl: './animation-editor.component.html',
-    styleUrls: ['./animation-editor.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MatFormField, MatHint, MatLabel, MatSelect, MatOption, MatButton, MatInput, FormsModule, MatSuffix, ReactiveFormsModule, PixelCanvasComponent]
+  selector: 'xmas-leds-animation-editor',
+  templateUrl: './animation-editor.component.html',
+  styleUrls: ['./animation-editor.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormsModule, MatMenu, MatMenuItem, MatMenuTrigger, MatSlider, MatSliderThumb, PixelCanvasComponent, TreeComponent],
 })
-export class AnimationEditorComponent implements OnInit {
+export class AnimationEditorComponent implements OnInit, OnDestroy {
   private animationService = inject(AnimationService);
-  private ledsService = inject(LedsService);
-  private fileUploadService = inject(FileUploadService);
-  private notificationService = inject(NotificationService);
-
-  private leds: Led[] = [];
-  file: File | null = null; // Variable to store file
-  loading = false; // Flag variable
 
   @Input() public points: Point[] = [];
-  @ViewChild('inputfile') input?: ElementRef;
-  @ViewChild('optionDiv') optionDiv?: ElementRef;
 
-  colorCtrs: { [id: string]: FormControl<string> } = {};
-
-  // Color option values are stored as 'rgb(r, g, b)' (or '#rrggbb'),
-  // the native <input type="color"> works with '#rrggbb'
-  static toHex(s: string): string {
-    const c = Color.fromString(s);
-    return '#' + [c.r, c.g, c.b].map((v) => v.toString(16).padStart(2, '0')).join('');
-  }
-  static fromHex(hex: string): string {
-    return Color.toString(Color.fromString(hex));
-  }
-
-  optionHide = true;
-  options: LedAnimOption[] = [];
-  public color = '#FFFF00';
+  readonly OptionType = LedAnimOptionType;
+  readonly nameMax = ANIM_NAME_MAX;
+  readonly views: { view: TreeView; label: string }[] = [
+    { view: '3d', label: '3D' },
+    { view: 'front', label: 'Face' },
+    { view: 'top', label: 'Dessus' },
+  ];
 
   imageAnimations: ImageAnimation[] = [];
 
+  // the generators (new animation), then the saved animations
   public animations: LedAnimation[] = [
     new LedAnimationVertical('Vertical', this.animationService),
     new LedAnimationSparkle('Sparkle', this.animationService),
@@ -61,11 +79,23 @@ export class AnimationEditorComponent implements OnInit {
   ];
   selectedAnim: LedAnimation | undefined;
 
+  search = '';
+  view: TreeView = '3d';
+  alsoOnTree = false;
+  calculating = false;
+
+  // player
+  playing = false;
+  step = 0;
+  steps = 0;
+  elapsedMs = 0;
+  totalMs = 0;
+
   // name of the animation: chosen when saving, or to rename a saved animation
   animName = '';
-  readonly nameMax = ANIM_NAME_MAX;
   // animation to select once the list is refreshed (after a save or a rename)
   private pendingSelect?: string;
+  private subscriptions: Subscription[] = [];
 
   ngOnInit() {
     this.animationService.loadImageAnimations().then((value) => {
@@ -80,117 +110,183 @@ export class AnimationEditorComponent implements OnInit {
           });
       }
     });
-    this.animationService.animationsListNeedRefresh.subscribe(() => {
-      // console.log("event received");
-      this.refreshData();
-    });
+    this.subscriptions.push(
+      this.animationService.animationsListNeedRefresh.subscribe(() => this.refreshData()),
+      this.animationService.visuProgress.subscribe((p) => {
+        this.playing = p.playing;
+        this.step = p.index;
+        this.steps = p.total;
+        this.elapsedMs = p.elapsedMs;
+        this.totalMs = p.totalMs;
+      })
+    );
     this.refreshData();
   }
 
-  selectAnimChange(event: MatSelectChange) {
-    this.selectAnim(event.value as LedAnimation | undefined);
+  ngOnDestroy() {
+    this.subscriptions.forEach((s) => s.unsubscribe());
+    this.animationService.stopVisu();
+  }
+
+  // ------------------------------------------------------------------
+  // Library
+  // ------------------------------------------------------------------
+  get generators(): LedAnimation[] {
+    return this.animations.filter((a) => !a.existOnBackend);
+  }
+
+  // saved animations, grouped by generator (an imported file has none)
+  get groups(): LibraryGroup[] {
+    const words = this.normalize(this.search).split(/\s+/).filter(Boolean);
+    const saved = this.animations.filter((a) => a.existOnBackend && words.every((w) => this.normalize(this.label(a.titre)).includes(w)));
+    const groups: LibraryGroup[] = [];
+    for (const type of [...Object.keys(GENERATOR_LABELS), '']) {
+      const items = saved.filter((a) => (a.type ?? '') === type || (type === '' && !(a.type && GENERATOR_LABELS[a.type])));
+      if (items.length) groups.push({ name: type ? GENERATOR_LABELS[type] : 'Importées', items });
+    }
+    return groups;
+  }
+
+  get savedCount(): number {
+    return this.animations.filter((a) => a.existOnBackend).length;
+  }
+
+  generatorLabel(type?: string): string {
+    return type ? (GENERATOR_LABELS[type] ?? type) : 'Importée';
+  }
+
+  generatorHint(type?: string): string {
+    return type ? (GENERATOR_HINTS[type] ?? '') : '';
+  }
+
+  newAnimation(generator: LedAnimation) {
+    this.selectAnim(generator);
   }
 
   selectAnim(anim: LedAnimation | undefined) {
     this.selectedAnim = anim;
     // a generator: empty name (automatic name), a saved animation: its name
     this.animName = anim?.existOnBackend ? anim.titre : '';
-    if (anim) {
-
-      // if translate option string to color
-      anim.options
-        .filter((o) => {
-          return o.type === LedAnimOptionType.COLOR;
-        })
-        .forEach((o) => {
-          if (o.valueS) {
-            this.colorCtrs[o.name] = new FormControl<string>(AnimationEditorComponent.toHex(o.valueS), { nonNullable: true });
-          }
-        });
-
-      // Init first image option
-      anim.options
-        .filter((o) => o.type === LedAnimOptionType.IMAGE)
-        .forEach((o) => {
-          if (!o.valueI && this.imageAnimations.length > 0) {
-            o.valueI = this.imageAnimations[0];
-          }
-          // Initialiser les couleurs dynamiques si c'est une animation Image
-          if (o.valueI && anim instanceof LedAnimationImage) {
-            // Passer les couleurs sauvegardées (stockées dans valueS de l'option Image)
-            anim.updateColorOptionsForImage(o.valueI, o.valueS);
-            this.initImageColorControls();
-          }
-        });
+    if (!anim) {
+      this.animationService.stopVisu();
+      return;
+    }
+    anim.options
+      .filter((o) => o.type === LedAnimOptionType.IMAGE)
+      .forEach((o) => {
+        if (!o.valueI && this.imageAnimations.length > 0) {
+          o.valueI = this.imageAnimations[0];
+        }
+        // the colors of the image (the saved ones are in valueS of the image option)
+        if (o.valueI && anim instanceof LedAnimationImage) {
+          anim.updateColorOptionsForImage(o.valueI, o.valueS);
+        }
+      });
+    // a saved animation is shown right away
+    if (anim.lines.length > 0) {
+      this.play();
+    } else {
+      this.animationService.stopVisu();
     }
   }
 
   refreshData() {
     this.animationService.getAnimationsList().then((anims) => {
-      // console.log("backend : "+anims);
-
       // remove not existing
-      this.animations = this.animations.filter((anim) => {
-        return !anim.existOnBackend || anims.find((a) => a === anim.titre);
-      });
+      this.animations = this.animations.filter((anim) => !anim.existOnBackend || anims.find((a) => a === anim.titre));
 
       // add new one
       anims.forEach((name) => {
-        // console.log(name);
         const anim = this.animations.find((a) => a.titre === name);
         if (!anim) {
           this.animationService.getAnimationFromBackend(name).then((anim) => {
             anim.existOnBackend = true;
             this.animations.push(anim);
-
             this.animationService.sortAnimations(this.animations);
             if (anim.titre === this.pendingSelect) {
               this.pendingSelect = undefined;
               this.selectAnim(anim);
             }
-            // console.log(this.animations);
           });
+        } else if (anim.titre === this.pendingSelect) {
+          this.pendingSelect = undefined;
+          this.selectAnim(anim);
         }
       });
-      if (!this.animations.find((v) => v.titre === this.selectedAnim?.titre)) {
+      if (this.selectedAnim && !this.animations.includes(this.selectedAnim)) {
         this.selectAnim(undefined);
       }
     });
   }
 
-  onImageClick(image: ImageAnimation) {
-    console.log(`onImageClick(${image.name})`);
-    this.selectedAnim?.options
-      .filter((o) => o.type === LedAnimOptionType.IMAGE)
-      .forEach((o) => {
-        o.valueI = image;
-      });
+  // ------------------------------------------------------------------
+  // Settings
+  // ------------------------------------------------------------------
+  get numberOptions(): LedAnimOption[] {
+    return this.selectedAnim?.options.filter((o) => o.type === LedAnimOptionType.NUMBER) ?? [];
+  }
 
-    // Mettre à jour les options de couleur dynamiques pour LedAnimationImage
+  get imageOption(): LedAnimOption | undefined {
+    return this.selectedAnim?.options.find((o) => o.type === LedAnimOptionType.IMAGE);
+  }
+
+  // the colors of the generator, and those of the chosen image
+  get colorOptions(): LedAnimOption[] {
+    const own = this.selectedAnim?.options.filter((o) => o.type === LedAnimOptionType.COLOR) ?? [];
+    const image = this.selectedAnim instanceof LedAnimationImage ? this.selectedAnim.imageColorOptions : [];
+    return [...own, ...image];
+  }
+
+  get editable(): boolean {
+    return !!this.selectedAnim?.calculateInternal;
+  }
+
+  // the settings changed since the last calculation: to calculate again before saving
+  get changed(): boolean {
+    return !!this.selectedAnim?.optionsChanged?.();
+  }
+
+  get canSave(): boolean {
+    return !!this.selectedAnim && this.selectedAnim.lines.length > 0 && !this.changed;
+  }
+
+  optionLabel(option: LedAnimOption): string {
+    return OPTION_LABELS[option.name] ?? option.name;
+  }
+
+  optionValue(option: LedAnimOption): string {
+    const v = option.valueN ?? 0;
+    if (option.unit === 'ms') {
+      return v >= 1000 ? `${(v / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s` : `${v} ms`;
+    }
+    return `${v.toLocaleString('fr-FR')}${option.unit ? ' ' + option.unit : ''}`;
+  }
+
+  optionStep(option: LedAnimOption): number {
+    const range = (option.max ?? 100) - (option.min ?? 0);
+    return range >= 5000 ? 100 : range >= 1000 ? 10 : 1;
+  }
+
+  setNumber(option: LedAnimOption, value: number) {
+    option.valueN = value;
+  }
+
+  hex(option: LedAnimOption): string {
+    const c = Color.fromString(option.valueS || '#000000');
+    return '#' + [c.r, c.g, c.b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  setColor(option: LedAnimOption, hex: string) {
+    option.valueS = Color.toString(Color.fromString(hex));
+  }
+
+  onImageClick(image: ImageAnimation) {
+    const option = this.imageOption;
+    if (!option) return;
+    option.valueI = image;
     if (this.selectedAnim instanceof LedAnimationImage) {
       this.selectedAnim.updateColorOptionsForImage(image);
-      // Initialiser les FormControl pour les nouvelles couleurs
-      this.initImageColorControls();
     }
-  }
-
-  // Initialise les FormControl pour les couleurs de l'image
-  initImageColorControls() {
-    if (this.selectedAnim instanceof LedAnimationImage) {
-      this.selectedAnim.imageColorOptions.forEach((o) => {
-        if (o.valueS) {
-          this.colorCtrs[o.name] = new FormControl<string>(AnimationEditorComponent.toHex(o.valueS), { nonNullable: true });
-        }
-      });
-    }
-  }
-
-  // Retourne les options de couleur dynamiques pour l'image sélectionnée
-  getImageColorOptions(): LedAnimOptionColor[] {
-    if (this.selectedAnim instanceof LedAnimationImage) {
-      return this.selectedAnim.imageColorOptions;
-    }
-    return [];
   }
 
   // ------------------------------------------------------------------
@@ -200,13 +296,16 @@ export class AnimationEditorComponent implements OnInit {
     return cleanAnimName(this.animName);
   }
 
-  // the hint under the name field
+  // the line under the name field
   get nameHint(): string {
     if (!this.cleanedName) {
-      return this.selectedAnim?.type ? `Automatique : ${this.selectedAnim.type}_0001…` : '';
+      return this.selectedAnim?.type ? `Nom automatique : ${this.selectedAnim.type}_0001…` : '';
     }
     if (this.cleanedName !== this.animName.trim()) {
-      return `→ ${this.cleanedName}`;
+      return `Sera enregistrée sous ${this.cleanedName}`;
+    }
+    if (this.selectedAnim?.existOnBackend && this.cleanedName === this.selectedAnim.titre) {
+      return 'Enregistrée';
     }
     return '';
   }
@@ -215,8 +314,48 @@ export class AnimationEditorComponent implements OnInit {
     return !!this.selectedAnim?.existOnBackend && !!this.cleanedName && this.cleanedName !== this.selectedAnim.titre;
   }
 
+  // ------------------------------------------------------------------
+  // Actions
+  // ------------------------------------------------------------------
+  async calculate() {
+    const anim = this.selectedAnim;
+    if (!anim?.calculate || !anim.calculateInternal || this.calculating) {
+      return;
+    }
+    this.calculating = true;
+    try {
+      // the generator shows the result on the 3D tree at the end
+      await anim.calculate(this.points);
+      if (this.alsoOnTree) this.animationService.mimicToTree(anim.lines);
+    } finally {
+      this.calculating = false;
+    }
+  }
+
+  togglePlay() {
+    if (this.playing) {
+      this.animationService.stopVisu();
+    } else {
+      this.play();
+    }
+  }
+
+  play() {
+    const lines = this.selectedAnim?.lines ?? [];
+    if (lines.length === 0) return;
+    this.animationService.visuByLine(lines);
+    if (this.alsoOnTree) this.animationService.mimicToTree(lines);
+  }
+
+  playOnTree() {
+    const lines = this.selectedAnim?.lines ?? [];
+    if (lines.length === 0) return;
+    this.animationService.visuByLine(lines);
+    this.animationService.mimicToTree(lines);
+  }
+
   async save() {
-    if (!this.selectedAnim?.saveFileToBackend) {
+    if (!this.selectedAnim || !this.canSave) {
       return;
     }
     // the saved animation is selected (it can be renamed or edited right away)
@@ -236,92 +375,37 @@ export class AnimationEditorComponent implements OnInit {
     }
   }
 
-  calculateClicked() {
-    if (!this.selectedAnim || !this.selectedAnim.calculate || !this.selectedAnim.calculateInternal) {
-      return;
-    }
-    // get Colors from standard options
-    this.selectedAnim.options
-      .filter((o) => o.type === LedAnimOptionType.COLOR)
-      .forEach((o) => {
-        if (this.colorCtrs[o.name]) {
-          o.valueS = AnimationEditorComponent.fromHex(this.colorCtrs[o.name].value);
-        }
-      });
-
-    // get Colors from image color options (for LedAnimationImage)
-    if (this.selectedAnim instanceof LedAnimationImage) {
-      this.selectedAnim.imageColorOptions.forEach((o) => {
-        if (this.colorCtrs[o.name]) {
-          o.valueS = AnimationEditorComponent.fromHex(this.colorCtrs[o.name].value);
-        }
-      });
-    }
-
-    this.selectedAnim.calculate(this.points);
+  remove() {
+    const anim = this.selectedAnim;
+    if (!anim?.existOnBackend) return;
+    if (!confirm(`Supprimer l'animation « ${this.label(anim.titre)} » du serveur ?\nElle restera sur le sapin jusqu'au prochain envoi du programme.`)) return;
+    this.animationService.deleteFileFromBackend(anim).catch(() => undefined);
   }
 
-  fileUploadButtonClicked() {
-    if (this.input) {
-      this.input.nativeElement.click();
-    }
+  setView(view: TreeView) {
+    this.view = view;
   }
 
-  // On file Select
-  fileUploadChange(event: Event) {
-    const target = event.target as HTMLInputElement;
-
-    if (target && target.files && target.files.length) {
-      this.file = target.files[0];
-      console.log(this.file);
-    }
+  // ------------------------------------------------------------------
+  // Display helpers
+  // ------------------------------------------------------------------
+  label(name: string): string {
+    return name.replace(/_+/g, ' ').trim() || name;
   }
 
-  // OnClick of button Upload
-  onUpload() {
-    this.loading = !this.loading;
-    // console.log(this.file);
-    if (this.file) {
-      this.fileUploadService
-        .upload(this.file)
-        .pipe(
-          catchError((error) => {
-            this.notificationService.launchNotif_ERROR(error);
-            console.error(error);
-            if (error && error.error && error.error.message) {
-              console.error(`Error: ${error.error.message}`);
-            } else {
-              console.error(`Error: ${error.message}`);
-            }
-            return of('');
-          })
-        )
-        .subscribe({
-          next: (response) => {
-            this.animationService.animationsListNeedRefresh.next(true);
-            this.file = null;
-            console.log(response);
-          },
-          error: (error) => {
-            this.notificationService.launchNotif_ERROR(error);
-            console.error(`${error.message} : ${error.response?.data} (${error.request.path})`);
-            // reject(new HttpException(`Cannot connect to Strip (${error})`, HttpStatus.INTERNAL_SERVER_ERROR));
-          },
-        });
-    }
+  time(ms: number): string {
+    const s = Math.round(ms / 1000);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  // shownOptions(options: LedAnimOption[], event: MouseEvent) {
-  //   if (this.optionDiv) {
-  //     this.optionDiv.nativeElement.style.left = event.clientX+"px";
-  //     this.optionDiv.nativeElement.style.top  = event.clientY+"px";
-  //   }
-  //   this.optionHide = false;
-  //   this.options = options;
-  // }
-  // hideOptions() {
-  //   console.log(this.options);
+  get progress(): number {
+    return this.totalMs ? Math.min(100, (100 * this.elapsedMs) / this.totalMs) : 0;
+  }
 
-  //   this.optionHide = true;
-  // }
+  private normalize(text: string): string {
+    return text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '');
+  }
 }
