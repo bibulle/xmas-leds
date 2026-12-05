@@ -7,6 +7,7 @@
 // it works even when the server (API + web interface) is off.
 // It is in the firmware (not in LittleFS) so it is updated with the firmware,
 // by OTA, without "uploadfs" (that would erase the animations).
+// The animation list is reloaded every 30 s (the server can send a new program).
 // It only uses the firmware routes: /mode, /effect, /brightness, /anim/start|stop, /list
 static const char REMOTE_PAGE[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <html lang="fr">
@@ -106,13 +107,17 @@ function build(){
 }
 function loadAnims(){
   return req('/list?dir=/animations').then(function(files){
-    anims=files.map(function(f){return f.name.replace(/^\/?animations\//,'')}).filter(function(n){return /\.bin$/.test(n)}).map(function(n){return n.slice(0,-4)}).sort();
-    $('anims').innerHTML='';
+    var l=files.map(function(f){return f.name.replace(/^\/?animations\//,'')}).filter(function(n){return /\.bin$/.test(n)}).map(function(n){return n.slice(0,-4)}).sort();
+    if(l.join('/')===anims.join('/')&&$('anims').childNodes.length===l.length)return;
+    anims=l;$('anims').innerHTML='';
     anims.forEach(function(a){var b=document.createElement('button');b.textContent=a.replace(/_+/g,' ');b.onclick=function(){post('/mode?m=file&name='+encodeURIComponent(a))};$('anims').appendChild(b)});
     render(st);
   }).catch(function(){})
 }
-build();loadAnims().then(refresh);setInterval(refresh,5000);
+// the list changes when the server sends the program (everything is deleted then sent again):
+// reload it now and then, and when the page comes back on screen
+build();loadAnims().then(refresh);setInterval(refresh,5000);setInterval(loadAnims,30000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){loadAnims();refresh()}});
 </script>
 </body>
 </html>
