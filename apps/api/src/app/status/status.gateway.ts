@@ -28,8 +28,8 @@ export class StatusGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.emitMessage('progress', progress);
   }
 
-  // Méthode pour envoyer un statut
-  sendStatus(status: LedsStatus) {
+  // Méthode pour envoyer un statut (undefined: the tree does not answer)
+  sendStatus(status: LedsStatus | undefined) {
     this.emitMessage('status', status);
   }
   // Méthode pour envoyer un statut

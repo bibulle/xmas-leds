@@ -1,5 +1,7 @@
 <div class="remote" [class.busy]="busy">
-  @if (status && !treeDefined) {
+  @if (unreachable) {
+    <div class="banner">Le sapin ne répond pas : est-il allumé et connecté au WiFi ?</div>
+  } @else if (status && !treeDefined) {
     <div class="banner">Aucun sapin configuré (LEDS_IP)</div>
   } @else if (status && !liveAvailable) {
     <div class="banner">Le firmware du sapin est trop ancien pour la télécommande : il faut le mettre à jour.</div>

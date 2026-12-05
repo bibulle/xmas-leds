@@ -45,6 +45,7 @@ export class RemoteComponent implements OnInit, OnDestroy {
   animations: string[] = [];
   points: Point[] = [];
   busy = false;
+  unreachable = false;
   // slider values (not overwritten by the status while the user moves them)
   brightness = 255;
   speed = 50;
@@ -52,7 +53,11 @@ export class RemoteComponent implements OnInit, OnDestroy {
   private subscription?: Subscription;
 
   ngOnInit(): void {
-    this.subscription = this.statusService.onStatus().subscribe((status) => this.setStatus(status));
+    this.subscription = this.statusService.onStatus().subscribe((status) => {
+      // no status: the tree does not answer
+      this.unreachable = !status;
+      this.setStatus(status);
+    });
     this.remoteService.getState().then((status) => this.setStatus(status));
     this.remoteService.getPoints().then((points) => (this.points = points));
     this.loadAnimations();
