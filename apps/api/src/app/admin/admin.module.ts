@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { MulterModule } from '@nestjs/platform-express';
 import { ConfigModule } from '@nestjs/config';
+import { LedsModule } from '../leds/leds.module';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { mkdirSync, existsSync } from 'fs';
@@ -9,6 +10,7 @@ import { mkdirSync, existsSync } from 'fs';
 @Module({
   imports: [
     ConfigModule,
+    LedsModule,
     MulterModule.register({
       storage: diskStorage({
         destination: (req, file, cb) => {

@@ -5,6 +5,7 @@ import { Subscription } from 'rxjs';
 import { NotificationService } from '../notification/notification.service';
 import { StatusService } from '../status/status.service';
 import { APP_VERSION } from '../version';
+import { firmwareLabel, wifiLabel } from '../status/tree-info';
 import { RemoteQrComponent } from './remote-qr.component';
 import { ThemeChoice, ThemeService } from '../theme/theme.service';
 
@@ -84,13 +85,14 @@ export class AdminComponent implements OnInit, OnDestroy {
 
   get facts(): { k: string; v: string }[] {
     const s = this.status;
+    const on = this.online;
     const facts = [
-      { k: 'Adresse', v: this.treeAddress || '—' },
+      { k: 'Adresse', v: (on && s?.ip) || this.treeAddress || '—' },
+      { k: 'WiFi', v: (on && wifiLabel(s?.rssi)) || '—' },
+      { k: 'Firmware', v: (on && firmwareLabel(s?.fw, s?.fwBuild)) || '—' },
+      { k: 'Allumé depuis', v: on ? this.uptime(s?.up) : '—' },
       { k: 'LED', v: this.ledCount ? `${this.ledCount}` : '—' },
-      { k: 'Allumé depuis', v: this.online ? this.uptime(s?.up) : '—' },
-      { k: 'Mémoire libre', v: this.online && s?.heapFree ? `${Math.round(s.heapFree / 1024)} Ko` : '—' },
-      { k: 'Animations', v: this.online ? (s?.animOn === false || s?.on === false ? 'arrêtées' : (s?.anim ?? 'en cours')) : '—' },
-      { k: 'Application', v: `version ${this.version}` },
+      { k: 'Mémoire libre', v: on && s?.heapFree ? `${Math.round(s.heapFree / 1024)} Ko` : '—' },
     ];
     return facts;
   }
@@ -100,6 +102,28 @@ export class AdminComponent implements OnInit, OnDestroy {
     if (!this.online || !s?.totalBytes) return undefined;
     const mb = (b: number) => (b / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
     return { used: mb(s.usedBytes ?? 0), total: mb(s.totalBytes), percent: (100 * (s.usedBytes ?? 0)) / s.totalBytes };
+  }
+
+  // restart of the board: only with a firmware that knows it (it gives its version)
+  get canRestart(): boolean {
+    return this.online && !!this.status?.fw && !this.restarting;
+  }
+  restarting = false;
+
+  restart() {
+    if (!confirm('Redémarrer le sapin ? Il s\'éteint quelques secondes puis reprend son programme.')) return;
+    this.restarting = true;
+    this.http.post('/api/admin/restart', {}).subscribe({
+      next: () => {
+        this.notificationService.launchNotif_OK('Le sapin redémarre…');
+        // the button comes back once the tree had time to restart
+        setTimeout(() => (this.restarting = false), 15000);
+      },
+      error: (error) => {
+        this.notificationService.launchNotif_ERROR(`Impossible de redémarrer : ${error.error?.message || error.message}`);
+        this.restarting = false;
+      },
+    });
   }
 
   // the page served by the tree itself (it works even when this server is off)
