@@ -1,27 +1,56 @@
-<div class="status">
-  @if (progress !== null) {
-    <div>
-      <mat-progress-bar mode="determinate" [value]="progress" color="secondary"></mat-progress-bar>
-      @if (progressLabel) {
-        <div class="step">{{ progressLabel }}</div>
-      }
+@if (compact) {
+  <div class="chip" [class]="'chip ' + state" [attr.title]="stateLabel">
+    <span class="dot" aria-hidden="true"></span>
+    <span class="label">{{ chipLabel }}</span>
+  </div>
+  @if (progress) {
+    <div class="mini-progress" role="progressbar" [attr.aria-valuenow]="progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="progressLabel || 'Envoi au sapin'">
+      <div [style.width.%]="progress"></div>
     </div>
   }
-  @if (ledStatus && ledStatus.defined) {
-    <div class="ok text-secondary-dark">
-      <span class="hidden sm:inline">Led connected</span><span class="hidden md:inline"> (free : {{ freeBytes }})</span>
-      @if (ledStatus.animOn) {
-        <button mat-raised-button color="accent" class="mt-1 mb-2" (click)="stopAnims()">Stop Animations</button>
-      }
-      @if (!ledStatus.animOn) {
-        <button mat-raised-button color="accent" class="mt-1 mb-2" (click)="startAnims()">Start Animations</button>
-      }
+} @else {
+  <section class="card" aria-label="État du sapin">
+    <div class="state" [class]="'state ' + state">
+      <span class="dot" aria-hidden="true"></span>
+      <span>{{ stateLabel }}</span>
     </div>
-  }
-  @if (ledStatus && ! ledStatus.defined) {
-    <div class="ko text-primary-dark">Led not defined {{ledStatus.defined}}</div>
-  }
-  @if (!ledStatus) {
-    <div class="ko text-primary-dark">Led not connected</div>
-  }
-</div>
+
+    @if (state === 'online') {
+      <dl class="facts">
+        @if (uptime) {
+          <div><dt>Allumé depuis</dt><dd>{{ uptime }}</dd></div>
+        }
+        @if (playing) {
+          <div><dt>En cours</dt><dd [attr.title]="playing">{{ playing }}</dd></div>
+        }
+      </dl>
+
+      @if (storage) {
+        <div class="storage">
+          <div class="row"><span>Animations</span><span>{{ storage }}</span></div>
+          <div class="bar" role="progressbar" [attr.aria-valuenow]="usedPercent" aria-valuemin="0" aria-valuemax="100" aria-label="Espace des animations utilisé">
+            <div [style.width.%]="usedPercent"></div>
+          </div>
+        </div>
+      }
+    }
+
+    @if (progress) {
+      <div class="storage transfer">
+        <div class="row"><span>Envoi au sapin</span><span>{{ progress }} %</span></div>
+        <div class="bar" role="progressbar" [attr.aria-valuenow]="progress" aria-valuemin="0" aria-valuemax="100" aria-label="Envoi au sapin">
+          <div [style.width.%]="progress"></div>
+        </div>
+        @if (progressLabel) {
+          <div class="step" [attr.title]="progressLabel">{{ progressLabel }}</div>
+        }
+      </div>
+    }
+
+    @if (state === 'online') {
+      <button type="button" class="toggle" (click)="toggleAnims()" [attr.aria-pressed]="!!ledStatus?.animOn">
+        {{ ledStatus?.animOn ? 'Arrêter les animations' : 'Lancer les animations' }}
+      </button>
+    }
+  </section>
+}

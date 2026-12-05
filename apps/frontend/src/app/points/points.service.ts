@@ -27,8 +27,8 @@ export class PointsService {
               resolve(data.ok);
             } else {
               console.error(data);
-              this.notificationService.launchNotif_ERROR('Cannot save Points');
-              reject('Cannot save Points');
+              this.notificationService.launchNotif_ERROR('Impossible d\'enregistrer les positions des LED');
+              reject('Impossible d\'enregistrer les positions des LED');
             }
           },
           error: (error) => {
@@ -49,8 +49,8 @@ export class PointsService {
             resolve(data.points);
           } else {
             console.error(data);
-            this.notificationService.launchNotif_ERROR('Cannot get Points');
-            reject('Cannot get Points');
+            this.notificationService.launchNotif_ERROR('Impossible de lire les positions des LED');
+            reject('Impossible de lire les positions des LED');
           }
         },
         error: (error) => {

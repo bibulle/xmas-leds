@@ -1,56 +1,177 @@
-
-// Custom Theming for Angular Material
-// For more information: https://material.angular.io/guide/theming
+// Theme « régie lumière » (#87): dark, gold accent, Inter + Space Grotesk
 @use '@angular/material' as mat;
-// Plus imports for other components in your app.
-@use 'palette-helper';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-// Include the common styles for Angular Material. We include this here so that you only
-// have to load a single css file for Angular Material in your app.
-// Be sure that you only ever include this mixin once!
+// Design tokens, also used by the components (var(--xl-…))
+:root {
+  --xl-bg: #0b0f14;
+  --xl-sidebar: #0f141b;
+  --xl-surface: #141a22;
+  --xl-surface-2: #1b2330;
+  --xl-border: #1e2632;
+  --xl-border-strong: #253041;
+  --xl-text: #e6eaf0;
+  --xl-muted: #9aa6b5;
+  --xl-muted-2: #a9b4c2;
+  --xl-accent: #f2b544;
+  --xl-accent-hover: #ffd27a;
+  --xl-on-accent: #1a1305;
+  --xl-ok: #3fb97f;
+  --xl-danger: #ff6f6f;
+  --xl-font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --xl-font-title: 'Space Grotesk', Inter, system-ui, sans-serif;
+}
+
 @include mat.elevation-classes();
 @include mat.app-background();
 
-// Define the palettes for your theme using the Material Design palettes available in palette.scss
-// (imported above). For each palette, you can optionally specify a default, lighter, and darker
-// hue. Available color palettes: https://material.io/design/color/
-// $frontend-primary: mat.define-palette(mat.$red-palette);
-// $frontend-accent: mat.define-palette(mat.$green-palette, 400, 300, 700);
-$frontend-primary: mat.m2-define-palette(mat.$m2-red-palette, A200, A100, A400);
-// $frontend-accent: mat.define-palette(mat.$green-palette, A200, A100, A400);
-$frontend-accent: mat.m2-define-palette(mat.$m2-green-palette, 600, 800, 900);
-$frontend-warn: mat.m2-define-palette(mat.$m2-brown-palette, A200, A100, A400);
-
-// The warn palette is optional (defaults to red).
-// $frontend-warn: mat.define-palette(mat.$brown-palette);
-
-// Create the theme object. A theme consists of configurations for individual
-// theming systems such as "color" or "typography".
-$frontend-theme: mat.m2-define-light-theme(
-  (
-    color: (
-      primary: $frontend-primary,
-      accent: $frontend-accent,
-      warn: $frontend-warn,
-    ),
-  )
+$xl-gold: (
+  50: #fef6e7,
+  100: #fce9c4,
+  200: #fadb9c,
+  300: #f7cc74,
+  400: #f5c05a,
+  500: #f2b544,
+  600: #e0a33a,
+  700: #c98c2f,
+  800: #b07625,
+  900: #865214,
+  A100: #fff3dc,
+  A200: #ffd27a,
+  A400: #f2b544,
+  A700: #e0a33a,
+  contrast: (
+    50: #1a1305,
+    100: #1a1305,
+    200: #1a1305,
+    300: #1a1305,
+    400: #1a1305,
+    500: #1a1305,
+    600: #1a1305,
+    700: #1a1305,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #1a1305,
+    A200: #1a1305,
+    A400: #1a1305,
+    A700: #1a1305,
+  ),
+);
+$xl-green: (
+  50: #e3f6ed,
+  100: #b9e9d1,
+  200: #8bdab3,
+  300: #5ccb95,
+  400: #3fb97f,
+  500: #2fa86f,
+  600: #279763,
+  700: #1e8255,
+  800: #166d47,
+  900: #0b4a2f,
+  A100: #b9e9d1,
+  A200: #5ccb95,
+  A400: #3fb97f,
+  A700: #1e8255,
+  contrast: (
+    50: #0b0f14,
+    100: #0b0f14,
+    200: #0b0f14,
+    300: #0b0f14,
+    400: #0b0f14,
+    500: #0b0f14,
+    600: #ffffff,
+    700: #ffffff,
+    800: #ffffff,
+    900: #ffffff,
+    A100: #0b0f14,
+    A200: #0b0f14,
+    A400: #0b0f14,
+    A700: #ffffff,
+  ),
 );
 
-$frontend-theme: palette-helper.modify-background($frontend-theme, #c8e6c9);
-
-// Include theme styles for core and each component used in your app.
-// Alternatively, you can import and @include the theme mixins for each component
-// that you are using.
+$frontend-theme: mat.m2-define-dark-theme(
+  (
+    color: (
+      primary: mat.m2-define-palette($xl-gold, 500, 300, 700),
+      accent: mat.m2-define-palette($xl-green, 400, 200, 700),
+      warn: mat.m2-define-palette(mat.$m2-red-palette, A200, A100, A400),
+    ),
+    typography: mat.m2-define-typography-config($font-family: 'Inter, system-ui, sans-serif'),
+    density: 0,
+  )
+);
 @include mat.all-component-themes($frontend-theme);
+@include mat.typography-hierarchy($frontend-theme);
 
-// Since Material 19, .mat-app-background reads its color from a CSS variable
-// that the theme background palette above no longer feeds: set it directly.
+// Surfaces of the Material components on the palette of the design
 html {
-  --mat-app-background-color: #c8e6c9;
+  --mat-app-background-color: var(--xl-bg);
+  --mat-app-text-color: var(--xl-text);
+  color-scheme: dark;
+  @include mat.card-overrides(
+    (
+      elevated-container-color: var(--xl-surface),
+      outlined-container-color: var(--xl-surface),
+      outlined-outline-color: var(--xl-border),
+      elevated-container-shape: 16px,
+      outlined-container-shape: 16px,
+      elevated-container-elevation: none,
+      subtitle-text-color: var(--xl-muted),
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--xl-surface),
+      container-shape: 16px,
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-color: var(--xl-surface-2),
+    )
+  );
+  @include mat.select-overrides(
+    (
+      panel-background-color: var(--xl-surface-2),
+    )
+  );
+  @include mat.autocomplete-overrides(
+    (
+      background-color: var(--xl-surface-2),
+    )
+  );
+  @include mat.expansion-overrides(
+    (
+      container-background-color: var(--xl-surface),
+    )
+  );
+  @include mat.table-overrides(
+    (
+      background-color: var(--xl-surface),
+    )
+  );
+  @include mat.button-overrides(
+    (
+      filled-container-shape: 10px,
+      outlined-container-shape: 10px,
+      protected-container-shape: 10px,
+      text-container-shape: 10px,
+      outlined-outline-color: var(--xl-border-strong),
+      filled-label-text-tracking: normal,
+      outlined-label-text-tracking: normal,
+      protected-label-text-tracking: normal,
+      text-label-text-tracking: normal,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      filled-container-color: var(--xl-surface-2),
+    )
+  );
 }
 
 html,
@@ -58,26 +179,34 @@ body {
   margin: 0;
   height: 100%;
   width: 100%;
-  display: flex;
-}
-
-html,
-body {
-  height: 100%;
 }
 body {
   margin: 0;
-  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  background: var(--xl-bg);
+  color: var(--xl-text);
+  font-family: var(--xl-font);
+  -webkit-font-smoothing: antialiased;
 }
 
-mat-card {
+h1,
+h2,
+h3,
+.xl-title {
+  font-family: var(--xl-font-title);
+  letter-spacing: -0.01em;
+}
 
-  background-color: #c8e6c9;
-  
+a {
+  color: var(--xl-accent);
+  &:hover {
+    color: var(--xl-accent-hover);
   }
-  
-  ngx-mat-color-palette .zone-canvas {
-    display: flex;
-  }
-  
-  
+}
+
+mat-card.mat-mdc-card {
+  border: 1px solid var(--xl-border);
+}
+
+ngx-mat-color-palette .zone-canvas {
+  display: flex;
+}

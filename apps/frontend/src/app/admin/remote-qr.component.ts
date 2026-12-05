@@ -58,7 +58,7 @@ import { toString as qrToSvg } from 'qrcode';
       }
       p {
         margin-bottom: 16px;
-        color: rgba(0, 0, 0, 0.6);
+        color: var(--xl-muted);
       }
       .url {
         width: 100%;
@@ -68,7 +68,7 @@ import { toString as qrToSvg } from 'qrcode';
         margin: 0 auto;
       }
       .warn {
-        color: #b45309;
+        color: var(--xl-accent-hover);
       }
     `,
   ],

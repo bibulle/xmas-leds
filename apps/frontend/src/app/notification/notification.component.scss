@@ -1,30 +1,106 @@
 :host {
-  position: absolute;
-  bottom: 0.5em;
-  right: 0.5em;
-  // margin-right: 0.1em;
-  // margin-bottom: 0.1em;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.stack {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  .notif {
-    margin: 0.2em;
-    div {
-      line-height: 2em;
-      padding: 1em;
-      border-radius: 1em;
-    }
-    .\30 {
-      background-color: lightgreen;
-      color: darkgreen;
-    }
-    .\31 {
-      background-color: orange;
-      color: brown;
-    }
-    .\32 {
-      background-color: orangered;
-      color: darkred;
-    }
+  gap: 8px;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 12px 8px 12px 14px;
+  border-radius: 12px;
+  background: var(--xl-surface-2);
+  border: 1px solid var(--xl-border-strong);
+  border-left: 4px solid var(--c);
+  color: var(--xl-text);
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  animation: enter 0.18s ease-out;
+
+  &.ok {
+    --c: var(--xl-ok);
+  }
+  &.warn {
+    --c: var(--xl-accent);
+  }
+  &.error {
+    --c: var(--xl-danger);
+  }
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.msg {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--xl-muted);
+  cursor: pointer;
+  &:hover {
+    color: var(--xl-text);
+    background: var(--xl-surface);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--xl-accent);
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 767px) {
+  :host {
+    left: 12px;
+    right: 12px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .stack {
+    align-items: stretch;
+  }
+  .toast {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
   }
 }

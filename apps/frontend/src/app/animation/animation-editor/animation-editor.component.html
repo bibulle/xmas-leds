@@ -91,8 +91,8 @@
 <!-- <hr />
 <div class="flex flex-row">
   <div class="border-r-2 border-r-secondary-dark border-dashed">Local</div>
-  <div class="border-r-2 border-r-secondary-dark border-dashed">Server</div>
-  <div class="border-r-2 border-r-secondary-dark border-dashed">Tree</div>
+  <div class="border-r-2 border-r-secondary-dark border-dashed">Serveur</div>
+  <div class="border-r-2 border-r-secondary-dark border-dashed">Sapin</div>
 </div>
 <div class="button-line" *ngFor="let anim of animations">
   <div class="separator local"></div>
@@ -135,7 +135,7 @@
   <button *ngIf="!file" class="fileUploadButton" (click)="fileUploadButtonClicked()">File to upload</button>
   <div *ngIf="file" class="filler" (click)="fileUploadButtonClicked()"></div>
   <div *ngIf="file" class="filler" (click)="fileUploadButtonClicked()"></div>
-  <button *ngIf="file" (click)="onUpload()" class="btn btn-success">Upload</button>
+  <button *ngIf="file" (click)="onUpload()" class="btn btn-success">Envoyer</button>
   <div  class="filler"></div>
   <div  class="filler"></div>
   <div  class="filler"></div>
@@ -161,5 +161,5 @@
   <span *ngIf="option.type === 0" class="unit">{{ option.unit }}</span>
   <input *ngIf="option.type === 1 && option.valueS" [(colorPicker)]="option.valueS" [style.background]="option.valueS" />
 </div>
-<button (click)="hideOptions()" class="btn btn-success">Done</button>
+<button (click)="hideOptions()" class="btn btn-success">Terminé</button>
 </div> -->

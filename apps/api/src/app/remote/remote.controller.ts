@@ -31,7 +31,7 @@ export class RemoteController {
     }
     const file = `data/animations/${name}.csv`;
     if (!existsSync(file)) {
-      throw new HttpException('Animation not found', HttpStatus.NOT_FOUND);
+      throw new HttpException('Animation introuvable', HttpStatus.NOT_FOUND);
     }
     const mtimeMs = statSync(file).mtimeMs;
     let cached = this.previews.get(name);
@@ -59,7 +59,7 @@ export class RemoteController {
     this.checkTree();
     const { animations } = await this.ledsService.getAnimsFromStrip();
     if (animations.length === 0) {
-      throw new HttpException('No animation on the tree', HttpStatus.NOT_FOUND);
+      throw new HttpException('Aucune animation sur le sapin', HttpStatus.NOT_FOUND);
     }
     const current = (await this.ledsService.getStatus()).file;
     const choices = animations.length > 1 ? animations.filter((a) => a !== current) : animations;
@@ -117,7 +117,7 @@ export class RemoteController {
   // ------------------------------------------------------------------
   private checkTree() {
     if (!this.configService.get('LEDS_IP')) {
-      throw new HttpException('No tree defined (LEDS_IP)', HttpStatus.SERVICE_UNAVAILABLE);
+      throw new HttpException('Aucun sapin configuré (LEDS_IP)', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
 

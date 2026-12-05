@@ -27,7 +27,7 @@ export class ProgramController {
       const fileName = this.getFileName();
 
       if (!existsSync(fileName)) {
-        throw new HttpException('Program not found', HttpStatus.NOT_FOUND);
+        throw new HttpException('Programme introuvable', HttpStatus.NOT_FOUND);
       }
 
       const program = new LedProgram();
@@ -68,7 +68,7 @@ export class ProgramController {
       writeFileSync(this.getFileName(), Buffer.from(content));
       this.logger.debug(`OK    save program on server`);
 
-      resolve({ ok: 'Saved' });
+      resolve({ ok: 'Programme enregistré' });
     });
   }
 
@@ -252,7 +252,7 @@ export class ProgramController {
   //     const fileName = this.getFileName(name);
 
   //     if (!existsSync(fileName)) {
-  //       throw new HttpException('Animation not found', HttpStatus.NOT_FOUND);
+  //       throw new HttpException('Animation introuvable', HttpStatus.NOT_FOUND);
   //     }
 
   //     unlinkSync(fileName);

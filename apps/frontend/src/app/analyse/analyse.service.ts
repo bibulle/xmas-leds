@@ -47,7 +47,7 @@ export class AnalyseService {
         this.avancementTrigger.next(new Advancement(Status.WAIT_FOR_SAVE, 0));
       } catch (error) {
         console.error('Error loading points from base file:', error);
-        this.notificationService.launchNotif_ERROR('Cannot load points from base file');
+        this.notificationService.launchNotif_ERROR('Impossible de charger les positions du fichier de base');
         return this.avancementTrigger.next(new Advancement(Status.WAITING, 0));
       }
       return;
@@ -299,9 +299,9 @@ export class AnalyseService {
           resolve(myRois);
         })
         .catch(() => {
-          this.notificationService.launchNotif_ERROR(`Cannot load image (${url})`);
-          console.error(`Cannot load image (${url})`);
-          return reject(`Cannot load image (${url})`);
+          this.notificationService.launchNotif_ERROR(`Impossible de charger l'image (${url})`);
+          console.error(`Impossible de charger l'image (${url})`);
+          return reject(`Impossible de charger l'image (${url})`);
         });
     });
   }
@@ -371,7 +371,7 @@ export class AnalyseService {
             reject(reason);
           });
       } else {
-        this.notificationService.launchNotif_WARN('Conf say... do not save to backends');
+        this.notificationService.launchNotif_WARN('Configuration : rien n\'est enregistré sur le serveur');
         resolve();
       }
     });

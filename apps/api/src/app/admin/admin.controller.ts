@@ -36,7 +36,7 @@ export class AdminController {
 
       archive.on('error', (err) => {
         console.error('Archive error:', err);
-        throw new InternalServerErrorException('Error creating archive');
+        throw new InternalServerErrorException('Erreur lors de la création de l\'archive');
       });
 
       archive.pipe(res);
@@ -75,7 +75,7 @@ export class AdminController {
     } catch (error) {
       console.error('Export error:', error);
       if (!res.headersSent) {
-        throw new InternalServerErrorException('Error exporting data');
+        throw new InternalServerErrorException('Erreur lors de l\'export des données');
       }
     }
   }
@@ -87,7 +87,7 @@ export class AdminController {
     @Body('type') type: string
   ) {
     if (!file) {
-      throw new BadRequestException('No file uploaded');
+      throw new BadRequestException('Aucun fichier reçu');
     }
 
     try {
@@ -98,21 +98,21 @@ export class AdminController {
       switch (type) {
         case 'led-positions':
           if (!filename.endsWith('.csv')) {
-            throw new BadRequestException('LED positions file must be a CSV file');
+            throw new BadRequestException('Le fichier des positions des LED doit être un CSV');
           }
           targetPath = join(this.dataPath, 'xmas-tree-leds.csv');
           break;
 
         case 'program':
           if (!filename.endsWith('.csv')) {
-            throw new BadRequestException('Program file must be a CSV file');
+            throw new BadRequestException('Le fichier du programme doit être un CSV');
           }
           targetPath = join(this.dataPath, 'program.csv');
           break;
 
         case 'animation':
           if (!filename.endsWith('.csv')) {
-            throw new BadRequestException('Animation file must be a CSV file');
+            throw new BadRequestException('Le fichier d\'animation doit être un CSV');
           }
           targetPath = join(this.dataPath, 'animations', filename);
           await mkdir(join(this.dataPath, 'animations'), { recursive: true });
@@ -120,7 +120,7 @@ export class AdminController {
 
         case 'image':
           if (!filename.endsWith('.json')) {
-            throw new BadRequestException('Image file must be a JSON file');
+            throw new BadRequestException('Le fichier d\'image doit être un JSON');
           }
           targetPath = join(this.dataPath, 'images', filename);
           await mkdir(join(this.dataPath, 'images'), { recursive: true });
@@ -128,14 +128,14 @@ export class AdminController {
 
         case 'tree-image':
           if (!filename.match(/\.(jpg|jpeg|png)$/i)) {
-            throw new BadRequestException('Tree image must be JPG or PNG');
+            throw new BadRequestException('La photo du sapin doit être en JPG ou PNG');
           }
           targetPath = join(this.dataPath, 'arbre', filename);
           await mkdir(join(this.dataPath, 'arbre'), { recursive: true });
           break;
 
         default:
-          throw new BadRequestException(`Unknown file type: ${type}`);
+          throw new BadRequestException(`Type de fichier inconnu : ${type}`);
       }
 
       // Copy uploaded file to target location
@@ -151,7 +151,7 @@ export class AdminController {
 
       return {
         success: true,
-        message: `File uploaded successfully: ${filename}`,
+        message: `Fichier importé : ${filename}`,
         path: targetPath.replace(this.dataPath, ''),
       };
     } catch (error) {
@@ -166,11 +166,11 @@ export class AdminController {
   @UseInterceptors(FileInterceptor('file'))
   async importData(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
-      throw new BadRequestException('No file uploaded');
+      throw new BadRequestException('Aucun fichier reçu');
     }
 
     if (!file.originalname.endsWith('.zip')) {
-      throw new BadRequestException('File must be a ZIP archive');
+      throw new BadRequestException('Le fichier doit être une archive ZIP');
     }
 
     try {
@@ -218,7 +218,7 @@ export class AdminController {
 
       return {
         success: true,
-        message: 'Data imported successfully',
+        message: 'Données importées',
         filesImported: extractedFiles.length,
       };
     } catch (error) {

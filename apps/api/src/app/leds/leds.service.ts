@@ -128,7 +128,7 @@ export class LedsService {
 
   async uploadToStrip(name: string, path: string, binary: boolean): Promise<string> {
     if (!existsSync(path)) {
-      throw new HttpException('Animation not found', HttpStatus.NOT_FOUND);
+      throw new HttpException('Animation introuvable', HttpStatus.NOT_FOUND);
     }
     //this.logger.log(path);
 
@@ -222,7 +222,7 @@ export class LedsService {
     //   error: (error) => {
     //     console.error(error);
     //     this.logger.error(`${error.message} : ${error.response?.data} (${error.request.path})`);
-    //     reject(new HttpException(`Cannot connect to Strip (${error})`, HttpStatus.INTERNAL_SERVER_ERROR));
+    //     reject(new HttpException(`Le sapin ne répond pas (${error})`, HttpStatus.INTERNAL_SERVER_ERROR));
     //   },
     // });
   }
@@ -280,7 +280,7 @@ export class LedsService {
       return { animations: anims, files: response.data };
     } catch (error) {
       this.logger.error(`${error.message} : ${error.response?.data} (${error.request?.path})`);
-      throw new HttpException(`Cannot connect to Strip (${LedsService.treeErrorMessage(error)})`, HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(`Le sapin ne répond pas (${LedsService.treeErrorMessage(error)})`, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
 
@@ -292,7 +292,7 @@ export class LedsService {
         },
         error: (error) => {
           this.logger.error(`${error.message} : ${error.response?.data} (${error.request.path})`);
-          reject(new HttpException(`Cannot connect to Strip (${error})`, HttpStatus.INTERNAL_SERVER_ERROR));
+          reject(new HttpException(`Le sapin ne répond pas (${error})`, HttpStatus.INTERNAL_SERVER_ERROR));
         },
       });
     });
@@ -328,10 +328,10 @@ export class LedsService {
         throw new HttpException(espError.message, error.response.status || HttpStatus.BAD_REQUEST);
       }
       if (error?.response?.status === 404) {
-        throw new HttpException('The tree firmware is too old (no live mode)', HttpStatus.NOT_IMPLEMENTED);
+        throw new HttpException('Le firmware du sapin est trop ancien (pas de mode direct)', HttpStatus.NOT_IMPLEMENTED);
       }
       this.logger.error(`${error.message} (${path})`);
-      throw new HttpException(`Cannot connect to Strip (${error.message})`, HttpStatus.SERVICE_UNAVAILABLE);
+      throw new HttpException(`Le sapin ne répond pas (${error.message})`, HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
 
@@ -343,7 +343,7 @@ export class LedsService {
         },
         error: (error) => {
           this.logger.error(`${error.message} : ${error.response?.data} (${error.request.path})`);
-          reject(new HttpException(`Cannot connect to Strip (${error})`, HttpStatus.INTERNAL_SERVER_ERROR));
+          reject(new HttpException(`Le sapin ne répond pas (${error})`, HttpStatus.INTERNAL_SERVER_ERROR));
         },
       });
     });

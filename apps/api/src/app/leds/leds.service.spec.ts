@@ -26,8 +26,8 @@ describe('LedsService robustness', () => {
   });
 
   it('does not retry an HttpException', async () => {
-    const action = jest.fn().mockRejectedValue(new HttpException('Animation not found', 404));
-    await expect(service.withRetry('test', action)).rejects.toThrow('Animation not found');
+    const action = jest.fn().mockRejectedValue(new HttpException('Animation introuvable', 404));
+    await expect(service.withRetry('test', action)).rejects.toThrow('Animation introuvable');
     expect(action).toHaveBeenCalledTimes(1);
   });
 

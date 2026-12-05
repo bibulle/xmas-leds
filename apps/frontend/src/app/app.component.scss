@@ -1,22 +1,30 @@
 :host {
-  flex-grow: 1;
-  margin: 0 1em 1em 1em;
+  display: block;
+  min-height: 100vh;
+}
+
+.shell {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.content {
+  flex: 1;
   min-width: 0;
   display: flex;
-  @media (max-width: 639px) {
-    margin: 0 0 0.5em 0;
-  }
   flex-direction: column;
-  .header {
-    display: flex;
-    position: relative;
-    line-height: 2em;
-    padding-left: 0.5em;
-    padding-bottom: 8px;
-    align-items: baseline;
-    .title {
-      font-size: 1.2em;
-      line-height: 2em;
-    }
+  padding: 0 16px 16px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 767px) {
+  .shell {
+    flex-direction: column;
+  }
+  .content {
+    padding: 0 0 calc(72px + env(safe-area-inset-bottom));
+    // a page wider than the phone scrolls inside, the bars stay on screen
+    overflow-x: auto;
   }
 }

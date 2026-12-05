@@ -10,8 +10,14 @@ import { Server } from 'socket.io';
 export class StatusGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer() server: Server;
 
+  // last status sent, given at once to a new page (instead of waiting for the next check)
+  private lastStatus: { status: LedsStatus | undefined } | undefined;
+
   handleConnection(client: any) {
     console.log('Client connected:', client.id);
+    if (this.lastStatus) {
+      client.emit('message', { type: 'status', data: this.lastStatus.status });
+    }
   }
 
   handleDisconnect(client: any) {
@@ -31,6 +37,7 @@ export class StatusGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   // Méthode pour envoyer un statut (undefined: the tree does not answer)
   sendStatus(status: LedsStatus | undefined) {
+    this.lastStatus = { status };
     this.emitMessage('status', status);
   }
   // Méthode pour envoyer un statut

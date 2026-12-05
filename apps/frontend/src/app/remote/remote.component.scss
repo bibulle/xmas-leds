@@ -19,14 +19,17 @@
 
 h2 {
   margin: 20px 4px 8px;
-  font-size: 1.2rem;
-  font-weight: 500;
-  color: #1b5e20;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--xl-muted);
 }
 
 .banner {
-  background: #fff3cd;
-  border: 1px solid #e0b252;
+  background: rgba(242, 181, 68, 0.1);
+  border: 1px solid rgba(242, 181, 68, 0.45);
+  color: var(--xl-accent-hover);
   border-radius: 12px;
   padding: 10px 14px;
   margin-bottom: 12px;
@@ -72,12 +75,12 @@ button {
   min-height: 92px;
   min-width: 0;
   padding: 8px 4px;
-  border-radius: 20px;
-  background: white;
-  color: #333;
+  border-radius: 16px;
+  background: var(--xl-surface);
+  border: 1px solid var(--xl-border);
+  color: var(--xl-text);
   font-size: 0.95rem;
   font-weight: 500;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
   overflow-wrap: anywhere;
 
   mat-icon {
@@ -87,17 +90,18 @@ button {
   }
 
   &.power {
-    background: #616161;
-    color: white;
+    background: var(--xl-surface-2);
+    color: var(--xl-text);
     &.on {
-      background: #c62828;
+      background: var(--xl-accent);
+      border-color: var(--xl-accent);
+      color: var(--xl-on-accent);
     }
   }
-  &.surprise {
-    background: #ffca28;
-  }
   &.program.active {
-    outline: 4px solid #2e7d32;
+    border-color: var(--xl-accent);
+    background: var(--xl-surface-2);
+    outline: 1px solid var(--xl-accent);
   }
 }
 
@@ -108,9 +112,9 @@ button {
   gap: 8px;
   margin-top: 12px;
   padding: 4px 12px;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  background: var(--xl-surface);
+  border: 1px solid var(--xl-border);
+  border-radius: 12px;
 
   .grow {
     flex: 1;
@@ -128,12 +132,11 @@ button {
   position: relative;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 3px solid white;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  border: 2px solid var(--xl-border-strong);
   cursor: pointer;
 
   &.active {
-    outline: 4px solid #1b5e20;
+    outline: 3px solid var(--xl-accent);
     outline-offset: 2px;
   }
 
@@ -172,10 +175,9 @@ button {
   gap: 4px;
   min-height: 110px;
   padding: 10px;
-  border-radius: 20px;
-  background: #263238;
+  border-radius: 16px;
+  background: var(--xl-surface);
   color: white;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 
   .name {
     position: relative;
@@ -191,8 +193,8 @@ button {
   }
 
   &.active {
-    outline: 5px solid #ffd54f;
-    outline-offset: -5px;
+    outline: 3px solid var(--xl-accent);
+    outline-offset: -3px;
   }
 }
 
@@ -284,8 +286,8 @@ button {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #ffd54f;
-  color: #333;
+  background: var(--xl-accent);
+  color: var(--xl-on-accent);
   font-size: 14px;
   line-height: 28px;
   text-align: center;

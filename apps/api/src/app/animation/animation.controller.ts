@@ -84,7 +84,7 @@ export class AnimationController {
       //   currentContent = readFileSync(this.getFileName(anim.titre)).toString();
       // }
       // if (currentContent === content) {
-      //   return resolve({ ok: 'No need to save' });
+      //   return resolve({ ok: 'Rien à enregistrer' });
       // }
 
       // the name chosen by the user, or <type>_000N (an existing animation is never overwritten)
@@ -112,10 +112,10 @@ export class AnimationController {
     const fromFile = this.animationService.getFileName(from);
     const toFile = this.animationService.getFileName(name);
     if (!existsSync(fromFile)) {
-      throw new HttpException('Animation not found', HttpStatus.NOT_FOUND);
+      throw new HttpException('Animation introuvable', HttpStatus.NOT_FOUND);
     }
     if (name === from) {
-      return { ok: 'Nothing to rename', name };
+      return { ok: 'Rien à renommer', name };
     }
     if (existsSync(toFile)) {
       throw new HttpException(`Une animation s'appelle déjà « ${name} »`, HttpStatus.CONFLICT);
@@ -144,7 +144,7 @@ export class AnimationController {
       warning = `Renommée en ${name} sur le serveur ; un envoi au sapin est en cours, renvoie le programme ensuite`;
     }
 
-    return { ok: 'Renamed', name, warning };
+    return { ok: 'Animation renommée', name, warning };
   }
 
   // ====================================
@@ -171,7 +171,7 @@ export class AnimationController {
   ): Promise<ApiReturn> {
     return new Promise<ApiReturn>((resolve) => {
       this.logger.log(`save file to '${file.path}'`);
-      resolve({ ok: 'OK' });
+      resolve({ ok: 'Fichier enregistré' });
     });
   }
 
@@ -188,12 +188,12 @@ export class AnimationController {
       const fileName = this.animationService.getFileName(name);
 
       if (!existsSync(fileName)) {
-        throw new HttpException('Animation not found', HttpStatus.NOT_FOUND);
+        throw new HttpException('Animation introuvable', HttpStatus.NOT_FOUND);
       }
 
       unlinkSync(fileName);
 
-      resolve({ ok: 'OK' });
+      resolve({ ok: 'Animation supprimée' });
     });
   }
 
@@ -355,7 +355,7 @@ export class AnimationController {
     const animation = this.animationService.generateImageWithColors(imageName, colors || []);
 
     if (!animation) {
-      throw new HttpException(`Image not found: ${imageName}`, HttpStatus.NOT_FOUND);
+      throw new HttpException(`Image introuvable : ${imageName}`, HttpStatus.NOT_FOUND);
     }
 
     this.logger.log(`generateImageWithColors: returning animation with ${animation.frames.length} frames`);
@@ -375,7 +375,7 @@ export class AnimationController {
       const fileName = this.animationService.getFileName(name);
 
       if (!existsSync(fileName)) {
-        throw new HttpException('Animation not found', HttpStatus.NOT_FOUND);
+        throw new HttpException('Animation introuvable', HttpStatus.NOT_FOUND);
       }
 
       const lines: Line[] = [];
@@ -402,7 +402,7 @@ export class AnimationController {
                   return undefined;
                 } else if (numbers.length != 4) {
                   this.logger.error(`line ${index + 1} : '${lineStr}'`);
-                  throw new HttpException(`Format error in anim '${name}' (line ${index + 1})`, HttpStatus.INTERNAL_SERVER_ERROR);
+                  throw new HttpException(`Erreur de format dans l'animation « ${name} » (ligne ${index + 1})`, HttpStatus.INTERNAL_SERVER_ERROR);
                 }
                 return { index: numbers[0], r: numbers[1], g: numbers[2], b: numbers[3] };
               })
