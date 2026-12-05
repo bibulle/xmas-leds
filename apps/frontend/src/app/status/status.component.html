@@ -2,6 +2,9 @@
   @if (progress !== null) {
     <div>
       <mat-progress-bar mode="determinate" [value]="progress" color="secondary"></mat-progress-bar>
+      @if (progressLabel) {
+        <div class="step">{{ progressLabel }}</div>
+      }
     </div>
   }
   @if (ledStatus && ledStatus.defined) {

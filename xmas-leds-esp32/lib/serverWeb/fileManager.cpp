@@ -199,6 +199,24 @@ void handleFileList()
 }
 
 // Upload d'un fichier
+// An error is kept and sent by handleFileUploadDone (#35): before, /upload always answered 200,
+// even when the file could not be written (flash full) or converted.
+static String uploadError;
+
+static void failUpload(const String &path, const String &error)
+{
+    if (uploadError.length() == 0)
+    {
+        Serial.println("  -> " + error);
+        uploadError = error;
+    }
+    if (fsUploadFile)
+        fsUploadFile.close();
+    // no truncated file left behind
+    if (path.length() > 0 && LittleFS.exists(path))
+        LittleFS.remove(path);
+}
+
 void handleFileUpload()
 {
     HTTPUpload &upload = server.upload();
@@ -206,19 +224,38 @@ void handleFileUpload()
     if (upload.status == UPLOAD_FILE_START)
     {
         Serial.println("handleFileUpload: " + filename);
+        uploadError = "";
+
+        // the file may be the one being played: close it before overwriting it
+        // (the player goes on with the next animation, or reloads the program)
+        if (upload.filename.endsWith("program.csv"))
+        {
+            closeCurrentProgramFile();
+        }
+        else
+        {
+            String name = filename.substring(strlen("/animations/"));
+            name = name.substring(0, name.lastIndexOf('.'));
+            if (name == getCurrentAnimName())
+                closeCurrentAnimFile();
+        }
+
         fsUploadFile = LittleFS.open(filename, "w");
         if (!fsUploadFile)
-        {
-            Serial.println("  -> open file failed");
-            sendErrorResponse(&server, 500, "open file failed");
-        }
+            failUpload("", "open file failed");
     }
     else if (upload.status == UPLOAD_FILE_WRITE)
     {
-        fsUploadFile.write(upload.buf, upload.currentSize);
+        if (uploadError.length() > 0 || !fsUploadFile)
+            return;
+        size_t written = fsUploadFile.write(upload.buf, upload.currentSize);
+        if (written != upload.currentSize)
+            failUpload(filename, String("not enough space on the tree (") + (LittleFS.totalBytes() - LittleFS.usedBytes()) + " bytes free)");
     }
     else if (upload.status == UPLOAD_FILE_END)
     {
+        if (uploadError.length() > 0)
+            return;
         Serial.printf("  -> done: %d bytes\n", upload.totalSize);
         fsUploadFile.close();
 
@@ -230,16 +267,23 @@ void handleFileUpload()
             }
             else
             {
-                Serial.println("  -> conversion failed");
-                sendErrorResponse(&server, 500, "conversion to binary failed");
+                failUpload(filename, "conversion to binary failed");
             };
         }
     }
     else if (upload.status == UPLOAD_FILE_ABORTED)
     {
-        Serial.println("  -> aborted");
-        fsUploadFile.close();
+        failUpload(filename, "upload aborted");
     }
+}
+
+// Answer of /upload, once the whole file has been received
+void handleFileUploadDone()
+{
+    if (uploadError.length() > 0)
+        sendErrorResponse(&server, 500, "%s", uploadError.c_str());
+    else
+        sendSuccessResponse(&server, 200, "File saved");
 }
 
 // Suppression d'une animation (.bin, et le .csv éventuel)

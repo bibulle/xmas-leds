@@ -19,6 +19,12 @@
         margin-left: 0.5em;
       }
     }
+    .step {
+      font-size: 0.8em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .ko {
       background-color: #f59393;
       padding-right: 0.5em;

@@ -185,7 +185,6 @@ export class AnimationService {
   sendProgramToTree(program: LedProgram, divisor = 1): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       const body = JSON.stringify({ program: program, divisor: divisor });
-      console.log(body);
 
       this.httpClient
         .post<ApiReturn>(`/api/program/sendToTree`, body, {

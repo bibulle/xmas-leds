@@ -154,11 +154,15 @@ export class AnimationDisplayComponent implements OnInit {
     this.animationService.saveProgramToBackend(this.program);
   }
 
+  // the button is disabled while the program is sent (#35)
+  sending = false;
+
   sendToTree() {
-    console.log("sendToTree start")
-    this.animationService.sendProgramToTree(this.program, this.divisor).finally(() => {
-      console.log("sendToTree done")
-    });
+    this.sending = true;
+    this.animationService
+      .sendProgramToTree(this.program, this.divisor)
+      .catch(() => undefined) // the notification shows the error
+      .finally(() => (this.sending = false));
   }
 
   async showProgram() {

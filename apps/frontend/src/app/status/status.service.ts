@@ -24,11 +24,11 @@ export class StatusService {
     });
   }
 
-  // Observable for progress messages only
-  onProgress(): Observable<number> {
+  // Observable for progress messages only (value 100 = finished, label = current step)
+  onProgress(): Observable<{ value: number; label: string }> {
     return this.onMessage().pipe(
       filter((message) => message.type === 'progress'),
-      map((message) => message.data)
+      map((message) => (typeof message.data === 'number' ? { value: message.data, label: '' } : message.data))
     );
   }
 

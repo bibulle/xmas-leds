@@ -47,7 +47,7 @@ void initServerWeb() {
     server.on("/getStatus", handleGetStatus);
     server.on("/anim/stop", handleAnimStop);
     server.on("/anim/start", handleAnimStart);
-    server.on("/upload", HTTP_POST, []() { server.send(200, "text/plain", ""); }, handleFileUpload);
+    server.on("/upload", HTTP_POST, handleFileUploadDone, handleFileUpload);
     server.on("/anim", HTTP_DELETE, handleFileDelete);
     server.on("/anim/all", HTTP_DELETE, handleDeleteAllFiles);
     server.on("/anim/exec", handleExecAnim);

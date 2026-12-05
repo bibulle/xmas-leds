@@ -23,9 +23,10 @@ export class StatusGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.server.emit('message', { type, data });
   }
 
-  // Méthode pour envoyer une mise à jour de la progression
-  sendProgress(progress: number) {
-    this.emitMessage('progress', progress);
+  // Méthode pour envoyer une mise à jour de la progression (100 = finished)
+  // label: the current step, shown under the progress bar
+  sendProgress(progress: number, label = '') {
+    this.emitMessage('progress', { value: progress, label });
   }
 
   // Méthode pour envoyer un statut (undefined: the tree does not answer)

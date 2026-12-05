@@ -77,54 +77,63 @@ export class ProgramController {
   // ====================================
   @Post('/sendToTree')
   async sendToTree(@Body('program') program: LedProgram, @Body('divisor') divisor: number): Promise<ApiReturn> {
+    if (this.ledsService.transferring) {
+      throw new HttpException('Un programme est déjà en cours d\'envoi au sapin', HttpStatus.CONFLICT);
+    }
+    // the status check pauses meanwhile (the ESP32 handles one request at a time)
+    return this.ledsService.duringTransfer(() => this.doSendToTree(program, divisor));
+  }
+
+  // The tree is never left without a program (#35): nothing is deleted first,
+  // only the animations the new program does not use, and the program is sent last.
+  // (the firmware skips an animation of the program that is missing)
+  private async doSendToTree(program: LedProgram, divisor: number): Promise<ApiReturn> {
+    const anims = program.anims.filter((a) => program.repeat[a] !== 0);
+    const total = anims.length + 4;
+    let stepIndex = 0;
+    let step = '';
+    const progress = (label: string) => {
+      step = label;
+      this.progressGateway.sendProgress((100 * stepIndex++) / total, label);
+    };
+
     try {
-
-      const cptProgressMax = program.anims.filter((a) => program.repeat[a] !== 0).length + 3;
-      let cptProgress = 0;
-
-      this.progressGateway.sendProgress(100*cptProgress++/cptProgressMax);
-
-      // Save program to backend
+      progress('Sauvegarde du programme');
       await this.saveProgram(program);
 
-      this.progressGateway.sendProgress(100*cptProgress++/cptProgressMax);
+      progress('Lecture des animations du sapin');
+      const onTree = (await this.ledsService.getAnimsFromStrip()).animations;
 
-      // Clear all on the tree
-      await this.ledsService.deleteFromStripAll();
-
-      // Filter and send each animation to the tree based on repeat count
-      for (const anim of program.anims.filter((a) => program.repeat[a] !== 0)) {
-
-        this.progressGateway.sendProgress(100*cptProgress++/cptProgressMax);
-
-        this.logger.debug(`Start pushing ${anim} to tree`);
-        const fileName = this.animationService.getFileName(anim);
-
-        const binaryPath = await this.convertCSVToBinary(fileName, divisor);
-        this.logger.debug(`binaryPath: ${binaryPath}`);
-
-        // Upload animation to the tree
-        await this.ledsService.uploadToStrip(anim, binaryPath, true);
-
-        //unlinkSync(binaryPath);
-
-        this.logger.debug(`OK    pushing ${anim} to tree`);
+      const unused = onTree.filter((a) => !anims.includes(a));
+      progress(`Suppression des animations inutilisées (${unused.length})`);
+      for (const anim of unused) {
+        step = `Suppression de ${anim}`;
+        try {
+          await this.ledsService.deleteFromStrip(anim);
+        } catch (error) {
+          // already gone: fine
+          if (error?.response?.status !== 404) throw error;
+        }
       }
 
-      this.progressGateway.sendProgress(100*cptProgress++/cptProgressMax);
+      for (const [i, anim] of anims.entries()) {
+        progress(`Envoi de ${anim} (${i + 1}/${anims.length})`);
+        const binaryPath = await this.convertCSVToBinary(this.animationService.getFileName(anim), divisor);
+        await this.ledsService.uploadToStrip(anim, binaryPath, true);
+      }
 
-      this.logger.debug(`Start pushing program to tree`);
+      progress('Envoi du programme');
       await this.ledsService.uploadToStrip(basename(this.getFileName(), '.csv'), this.getFileName(), false);
-      this.logger.debug(`OK    pushing program to tree`);
 
-      this.progressGateway.sendProgress(100*cptProgress++/cptProgressMax);
-
-      this.logger.debug(`sendToTree fully OK`);
-      return { ok: 'program saved' };
+      this.progressGateway.sendProgress(100, 'Programme envoyé');
+      this.logger.log(`Program sent to the tree (${anims.length} animations, ${unused.length} deleted)`);
+      return { ok: 'Programme envoyé au sapin' };
     } catch (error) {
-      // Log error and reject with a reason
-      this.logger.error('Error sending program to tree', error);
-      throw error;
+      // the progress bar is closed, the message says which step failed and why
+      this.progressGateway.sendProgress(100, '');
+      const message = `${step} : échec (${LedsService.treeErrorMessage(error)})`;
+      this.logger.error(`Error sending program to tree: ${message}`);
+      throw new HttpException(message, HttpStatus.BAD_GATEWAY);
     }
   }
 

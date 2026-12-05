@@ -17,6 +17,58 @@ export class LedsService {
 
   constructor(private httpService: HttpService, private _configService: ConfigService) {}
 
+  // ====================================
+  // Robustness (#35)
+  // ====================================
+  // number of transfers in progress (sending a program): the status check pauses meanwhile,
+  // the ESP32 web server handles one request at a time
+  private transfers = 0;
+
+  get transferring(): boolean {
+    return this.transfers > 0;
+  }
+
+  async duringTransfer<T>(action: () => Promise<T>): Promise<T> {
+    this.transfers++;
+    try {
+      return await action();
+    } finally {
+      this.transfers--;
+    }
+  }
+
+  // retries a request when the tree did not answer (timeout, WiFi asleep, connection reset);
+  // an answer from the tree (even an error) is final
+  async withRetry<T>(label: string, action: () => Promise<T>, attempts = 3): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await action();
+      } catch (error) {
+        if (error?.response || error instanceof HttpException || attempt >= attempts) {
+          throw error;
+        }
+        this.logger.warn(`${label}: no answer from the tree (${error?.message ?? error}), retry ${attempt}/${attempts - 1}`);
+        await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+      }
+    }
+  }
+
+  // readable message for an error of a request to the tree
+  static treeErrorMessage(error): string {
+    const data = error?.response?.data;
+    const espMessage = data?.error?.message ?? (typeof data === 'string' && data.length < 200 ? data : undefined);
+    if (espMessage) {
+      return espMessage;
+    }
+    if (error?.response?.status) {
+      return `HTTP ${error.response.status}`;
+    }
+    if (error?.code === 'ECONNABORTED' || /timeout/i.test(error?.message ?? '')) {
+      return 'the tree does not answer (timeout)';
+    }
+    return error?.message ?? String(error);
+  }
+
   async getStatus(): Promise<LedsStatus> {
     const url = `http://${this._configService.get('LEDS_IP')}/getStatus`;
     return await lastValueFrom(
@@ -114,11 +166,13 @@ export class LedsService {
       timeout: 120000,
     };
 
-    return await lastValueFrom(
-      this.httpService.request(options).pipe(
-        map(() => {
-          return 'File saved';
-        })
+    return await this.withRetry(`upload ${name}`, () =>
+      lastValueFrom(
+        this.httpService.request(options).pipe(
+          map(() => {
+            return 'File saved';
+          })
+        )
       )
     );
 
@@ -175,11 +229,13 @@ export class LedsService {
 
   async deleteFromStrip(name: string): Promise<string> {
     const url = `http://${this._configService.get('LEDS_IP')}/anim?name=${encodeURIComponent(name)}`;
-    return await lastValueFrom(
-      this.httpService.delete<string>(url, { timeout: 4000 }).pipe(
-        map(() => {
-          return 'Anim deleted';
-        })
+    return await this.withRetry(`delete ${name}`, () =>
+      lastValueFrom(
+        this.httpService.delete<string>(url, { timeout: 4000 }).pipe(
+          map(() => {
+            return 'Anim deleted';
+          })
+        )
       )
     );
   }
@@ -207,27 +263,25 @@ export class LedsService {
   }
 
   async getAnimsFromStrip(): Promise<{ animations: string[]; files: AnimationFile[] }> {
-    return new Promise<{ animations: string[]; files: AnimationFile[] }>((resolve, reject) => {
-      this.httpService.get<AnimationFile[]>(`http://${this._configService.get('LEDS_IP')}/list?dir=/animations`, { timeout: 4000 }).subscribe({
-        next: (response) => {
-          // Animations are stored as .bin on the tree (program.csv is the program, not an animation)
-          const anims = [
-            ...new Set(
-              response.data
-                .filter((af) => af.type !== 'dir')
-                .map((af) => af.name.replace(/^\/?animations\//, ''))
-                .filter((name) => /[.](bin|csv)$/.test(name) && name !== 'program.csv')
-                .map((name) => name.replace(/[.](bin|csv)$/, ''))
-            ),
-          ];
-          resolve({ animations: anims, files: response.data });
-        },
-        error: (error) => {
-          this.logger.error(`${error.message} : ${error.response?.data} (${error.request.path})`);
-          reject(new HttpException(`Cannot connect to Strip (${error})`, HttpStatus.INTERNAL_SERVER_ERROR));
-        },
-      });
-    });
+    try {
+      const response = await this.withRetry('list', () =>
+        lastValueFrom(this.httpService.get<AnimationFile[]>(`http://${this._configService.get('LEDS_IP')}/list?dir=/animations`, { timeout: 4000 }))
+      );
+      // Animations are stored as .bin on the tree (program.csv is the program, not an animation)
+      const anims = [
+        ...new Set(
+          response.data
+            .filter((af) => af.type !== 'dir')
+            .map((af) => af.name.replace(/^\/?animations\//, ''))
+            .filter((name) => /[.](bin|csv)$/.test(name) && name !== 'program.csv')
+            .map((name) => name.replace(/[.](bin|csv)$/, ''))
+        ),
+      ];
+      return { animations: anims, files: response.data };
+    } catch (error) {
+      this.logger.error(`${error.message} : ${error.response?.data} (${error.request?.path})`);
+      throw new HttpException(`Cannot connect to Strip (${LedsService.treeErrorMessage(error)})`, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   stopAnims(): Promise<string> {

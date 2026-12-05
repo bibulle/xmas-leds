@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // leds.controller.ts
-import { All, Controller, Get, Post, Delete, Query, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
+import { All, Controller, Get, Post, Delete, Query, HttpException, HttpStatus, NotFoundException, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import 'multer';
 import { LEDS_EFFECTS, LedsEffect, LedsStatus } from '@xmas-leds/api-interfaces';
 
 @Controller()
@@ -141,9 +143,21 @@ export class LedsController {
   }
 
   // Route /upload pour télécharger un fichier d'animation (POST)
+  // the file is listed afterwards, like on the tree;
+  // SIM_UPLOAD_FAIL=<regexp>: the matching files fail like a full flash (to test the errors, #35)
   @Post('/upload')
-  handleFileUpload(): string {
-    return ;
+  @UseInterceptors(FileInterceptor('file'))
+  handleFileUpload(@UploadedFile() file?: Express.Multer.File) {
+    if (!file) {
+      return { success: { code: 200, message: 'File saved' } };
+    }
+    const name = 'animations/' + file.originalname.replace(/^\/+/, '');
+    const fail = process.env['SIM_UPLOAD_FAIL'];
+    if (fail && new RegExp(fail).test(file.originalname)) {
+      throw new HttpException({ error: { code: 500, message: 'not enough space on the tree (1234 bytes free)' } }, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+    this.animations = [...this.animations.filter((a) => a.name !== name), { type: 'file', name, size: String(file.size) }];
+    return { success: { code: 200, message: 'File saved' } };
   }
 
   // Route /anim pour supprimer un fichier d'animation (DELETE ?name=xxx)
