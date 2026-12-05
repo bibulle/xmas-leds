@@ -10,6 +10,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { FormsModule } from '@angular/forms';
+import { RemoteQrComponent } from './remote-qr.component';
 
 @Component({
     selector: 'xmas-leds-admin',
@@ -22,7 +23,8 @@ import { FormsModule } from '@angular/forms';
     MatSnackBarModule,
     MatListModule,
     MatSelectModule,
-    MatFormFieldModule
+    MatFormFieldModule,
+    RemoteQrComponent
 ],
     templateUrl: './admin.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,

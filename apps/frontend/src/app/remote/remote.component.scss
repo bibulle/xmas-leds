@@ -179,6 +179,9 @@ button {
 
   .name {
     position: relative;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
     font-size: 1.05rem;
     font-weight: 500;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
@@ -271,14 +274,6 @@ button {
   }
 }
 
-.admin-link {
-  display: block;
-  margin-top: 28px;
-  text-align: center;
-  font-size: 0.85rem;
-  color: #2e7d32;
-  opacity: 0.7;
-}
 
 // "playing now" badge on the active tile
 .tile.active::after {
@@ -294,4 +289,14 @@ button {
   font-size: 14px;
   line-height: 28px;
   text-align: center;
+}
+
+.big .playing {
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 400;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -7,6 +7,7 @@
 #include "strip.h"
 #include "responseUtils.h"
 #include "liveController.h"
+#include "remotePage.h"
 #include "live.h"
 
 WebServer server(80);
@@ -32,6 +33,10 @@ void handleStripChange();
 void handleAnimStop();
 void handleAnimStart();
 
+static void handleRemotePage() {
+    server.send_P(200, "text/html; charset=utf-8", REMOTE_PAGE);
+}
+
 void initServerWeb() {
     LittleFS.mkdir("/animations");
 
@@ -52,6 +57,9 @@ void initServerWeb() {
     server.on("/mode", HTTP_POST, handleSetMode);
     server.on("/effect", handleSetEffect);
     server.on("/brightness", handleSetBrightness);
+    // minimal remote control (#52), also usable when the server is off
+    server.on("/", HTTP_GET, handleRemotePage);
+    server.on("/remote", HTTP_GET, handleRemotePage);
 
     server.onNotFound([]() {
         if (!handleFileRead(server.uri())) {

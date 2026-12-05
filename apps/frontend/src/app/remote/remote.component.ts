@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
-import { RouterLink } from '@angular/router';
-import { LedsEffect, LedsStatus } from '@xmas-leds/api-interfaces';
+import { LedsEffect, LedsStatus, Point } from '@xmas-leds/api-interfaces';
 import { Subscription } from 'rxjs';
 import { LedsService } from '../leds/leds.service';
 import { StatusService } from '../status/status.service';
 import { RemoteService } from './remote.service';
+import { AnimPreviewComponent } from './anim-preview.component';
 
 interface EffectTile {
   name: LedsEffect;
@@ -23,7 +23,7 @@ interface EffectTile {
   templateUrl: './remote.component.html',
   styleUrl: './remote.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MatIcon, MatSlider, MatSliderThumb, RouterLink],
+  imports: [MatIcon, MatSlider, MatSliderThumb, AnimPreviewComponent],
 })
 export class RemoteComponent implements OnInit, OnDestroy {
   private remoteService = inject(RemoteService);
@@ -42,7 +42,9 @@ export class RemoteComponent implements OnInit, OnDestroy {
 
   status: LedsStatus | undefined;
   animations: string[] = [];
+  points: Point[] = [];
   busy = false;
+  unreachable = false;
   // slider values (not overwritten by the status while the user moves them)
   brightness = 255;
   speed = 50;
@@ -50,8 +52,13 @@ export class RemoteComponent implements OnInit, OnDestroy {
   private subscription?: Subscription;
 
   ngOnInit(): void {
-    this.subscription = this.statusService.onStatus().subscribe((status) => this.setStatus(status));
+    this.subscription = this.statusService.onStatus().subscribe((status) => {
+      // no status: the tree does not answer
+      this.unreachable = !status;
+      this.setStatus(status);
+    });
     this.remoteService.getState().then((status) => this.setStatus(status));
+    this.remoteService.getPoints().then((points) => (this.points = points));
     this.loadAnimations();
   }
 
@@ -81,6 +88,15 @@ export class RemoteComponent implements OnInit, OnDestroy {
 
   get color(): string {
     return this.status?.color ?? 'FF0000';
+  }
+
+  // the animation played by the program right now (automatic mode)
+  get programAnim(): string {
+    return this.isOn && this.status?.mode === 'program' ? (this.status?.anim ?? '') : '';
+  }
+
+  isAnimInProgram(name: string): boolean {
+    return !!name && this.programAnim === name;
   }
 
   isAnimActive(name: string): boolean {
@@ -151,9 +167,11 @@ export class RemoteComponent implements OnInit, OnDestroy {
     return `linear-gradient(135deg, hsl(${hash}, 85%, 55%), hsl(${(hash + 70) % 360}, 85%, 45%))`;
   }
 
+  // full name, only the "_" become spaces (Sparkle_0010 -> Sparkle 0010)
   label(name: string): string {
-    return name.replace(/[_-]+/g, ' ').replace(/ 0*\d+$/, '').trim() || name;
+    return name.replace(/_+/g, ' ').trim() || name;
   }
+
 
   private setStatus(status: LedsStatus | undefined) {
     if (!status) {

@@ -1,6 +1,8 @@
-import { Body, Controller, Get, HttpException, HttpStatus, Logger, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpException, HttpStatus, Logger, Param, Post } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiReturn, LEDS_EFFECTS, LedsEffect, LedsEffectParams } from '@xmas-leds/api-interfaces';
+import { ApiReturn, LEDS_EFFECTS, LedAnimPreview, LedsEffect, LedsEffectParams } from '@xmas-leds/api-interfaces';
+import { existsSync, readFileSync, statSync } from 'fs';
+import { buildAnimPreview } from './anim-preview';
 import { LedsService } from '../leds/leds.service';
 import { StatusGateway } from '../status/status.gateway';
 
@@ -12,11 +14,32 @@ import { StatusGateway } from '../status/status.gateway';
 export class RemoteController {
   readonly logger = new Logger(RemoteController.name);
 
+  private previews = new Map<string, { mtimeMs: number; preview: LedAnimPreview }>();
+
   constructor(private ledsService: LedsService, private statusGateway: StatusGateway, private configService: ConfigService) {}
 
   @Get('state')
   async getState(): Promise<ApiReturn> {
     return this.status();
+  }
+
+  // light preview of an animation (from the backend CSV, the tree only has the .bin)
+  @Get('preview/:name')
+  async getPreview(@Param('name') name: string): Promise<ApiReturn> {
+    if (!name || !/^[\w\- .()]+$/.test(name) || name.includes('..')) {
+      throw new HttpException('Bad request (name)', HttpStatus.BAD_REQUEST);
+    }
+    const file = `data/animations/${name}.csv`;
+    if (!existsSync(file)) {
+      throw new HttpException('Animation not found', HttpStatus.NOT_FOUND);
+    }
+    const mtimeMs = statSync(file).mtimeMs;
+    let cached = this.previews.get(name);
+    if (!cached || cached.mtimeMs !== mtimeMs) {
+      cached = { mtimeMs, preview: buildAnimPreview(readFileSync(file, 'utf-8')) };
+      this.previews.set(name, cached);
+    }
+    return { preview: cached.preview };
   }
 
   // play one animation in loop

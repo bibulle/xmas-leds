@@ -73,6 +73,11 @@ Elle demande un firmware avec le mode live (voir plus bas) et passe par l'API :
 
 Chaque route renvoie le nouvel état du sapin (`{"status":{...}}`), aussi envoyé à toutes les pages ouvertes par le WebSocket.
 
+- **Aperçus** : les tuiles d'animations montrent un aperçu animé, dessiné aux positions des LEDs (`GET /api/remote/preview/<nom>`, calculé depuis le CSV de l'animation côté serveur ; sans ce fichier, la tuile garde un dégradé).
+- **Sur l'écran d'accueil** : la télécommande s'installe comme une application (menu du navigateur → « Ajouter à l'écran d'accueil »).
+- **QR code** : la page Admin affiche le QR code de la télécommande, à imprimer et coller près du sapin (mettre l'adresse du serveur sur le réseau, pas `localhost`).
+- **Télécommande de secours** : l'ESP32 sert lui-même une version simple de la télécommande sur `http://xmas-leds.local/` (ou son adresse IP), qui marche même quand le serveur est éteint. Elle est dans le firmware, donc mise à jour par OTA (pas besoin de `uploadfs`).
+
 ## Firmware ESP32
 
 Le firmware est dans `xmas-leds-esp32` (PlatformIO, carte ESP32-S3 16 Mo).

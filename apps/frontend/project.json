@@ -26,6 +26,7 @@
         "inlineStyleLanguage": "scss",
         "assets": [
           "apps/frontend/src/favicon.ico",
+          "apps/frontend/src/manifest.webmanifest",
           "apps/frontend/src/assets"
         ],
         "styles": [
@@ -52,7 +53,8 @@
           "is-array-type",
           "fft.js",
           "next-power-of-two",
-          "ml-kernel"
+          "ml-kernel",
+          "qrcode"
         ]
       },
       "configurations": {
@@ -65,8 +67,8 @@
             },
             {
               "type": "anyComponentStyle",
-              "maximumWarning": "2kb",
-              "maximumError": "4kb"
+              "maximumWarning": "6kb",
+              "maximumError": "10kb"
             }
           ],
           "outputHashing": "all"

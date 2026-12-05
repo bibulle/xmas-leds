@@ -1,5 +1,7 @@
 <div class="remote" [class.busy]="busy">
-  @if (status && !treeDefined) {
+  @if (unreachable) {
+    <div class="banner">Le sapin ne répond pas : est-il allumé et connecté au WiFi ?</div>
+  } @else if (status && !treeDefined) {
     <div class="banner">Aucun sapin configuré (LEDS_IP)</div>
   } @else if (status && !liveAvailable) {
     <div class="banner">Le firmware du sapin est trop ancien pour la télécommande : il faut le mettre à jour.</div>
@@ -18,6 +20,9 @@
     <button class="big program" [class.active]="isOn && status?.mode === 'program'" (click)="backToProgram()">
       <mat-icon>autorenew</mat-icon>
       <span>Automatique</span>
+      @if (programAnim) {
+        <span class="playing">{{ label(programAnim) }}</span>
+      }
     </button>
   </section>
 
@@ -67,14 +72,13 @@
   <h2>Animations</h2>
   <section class="tiles">
     @for (a of animations; track a) {
-      <button class="tile anim" [class.active]="isAnimActive(a)" [style.background]="animGradient(a)" (click)="playAnim(a)">
+      <button class="tile anim" [class.active]="isAnimActive(a) || isAnimInProgram(a)" [style.background]="animGradient(a)" (click)="playAnim(a)">
         <div class="sparkles"></div>
+        <xmas-leds-anim-preview [name]="a" [points]="points"></xmas-leds-anim-preview>
         <span class="name">{{ label(a) }}</span>
       </button>
     } @empty {
       <p class="empty">Aucune animation sur le sapin</p>
     }
   </section>
-
-  <a class="admin-link" routerLink="/prog">Réglages</a>
 </div>
