@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { ApiReturn, LedAnimPreview, LedsEffectParams, LedsStatus, Point } from '@xmas-leds/api-interfaces';
+import { ApiReturn, LedAnimPreview, LedProgram, LedsEffectParams, LedsStatus, Point } from '@xmas-leds/api-interfaces';
 import { lastValueFrom, Observable } from 'rxjs';
 import { NotificationService } from '../notification/notification.service';
 
@@ -24,6 +24,15 @@ export class RemoteService {
       return (await lastValueFrom(this.httpClient.get<ApiReturn>('/api/getPointsJson'))).points ?? [];
     } catch {
       return [];
+    }
+  }
+
+  // silent: without a program, the library has no « Dans le programme » filter
+  async getProgram(): Promise<LedProgram | undefined> {
+    try {
+      return (await lastValueFrom(this.httpClient.get<ApiReturn>('/api/program'))).program;
+    } catch {
+      return undefined;
     }
   }
 

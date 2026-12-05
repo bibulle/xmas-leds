@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { MatIcon } from '@angular/material/icon';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
-import { LedsEffect, LedsStatus, Point } from '@xmas-leds/api-interfaces';
+import { LedAnimPreview, LedProgram, LedsEffect, LedsStatus, Point } from '@xmas-leds/api-interfaces';
 import { Subscription } from 'rxjs';
 import { LedsService } from '../leds/leds.service';
 import { StatusService } from '../status/status.service';
@@ -11,43 +10,69 @@ import { AnimPreviewComponent } from './anim-preview.component';
 interface EffectTile {
   name: LedsEffect;
   label: string;
-  icon: string;
   usesColor: boolean;
 }
 
+export type RemoteMode = 'program' | 'file' | 'effect';
+export type LibraryFilter = 'all' | 'program';
+
 /**
- * Remote control for everybody (#52): big buttons, usable on a phone by a child
+ * Remote control (#52, redesigned in #87): what plays right now, and everything to change it
  */
 @Component({
   selector: 'xmas-leds-remote',
   templateUrl: './remote.component.html',
   styleUrl: './remote.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MatIcon, MatSlider, MatSliderThumb, AnimPreviewComponent],
+  imports: [MatSlider, MatSliderThumb, AnimPreviewComponent],
 })
 export class RemoteComponent implements OnInit, OnDestroy {
   private remoteService = inject(RemoteService);
   private ledsService = inject(LedsService);
   private statusService = inject(StatusService);
 
-  readonly colors = ['FF0000', 'FF6000', 'FFC000', '00FF00', '00FFC0', '0080FF', '0000FF', '8000FF', 'FF0080', 'FFB060', 'FFFFFF'];
+  readonly colors: { hex: string; name: string }[] = [
+    { hex: 'FF0000', name: 'rouge' },
+    { hex: 'FF6000', name: 'orange' },
+    { hex: 'FFC000', name: 'or' },
+    { hex: '00FF00', name: 'vert' },
+    { hex: '00FFC0', name: 'turquoise' },
+    { hex: '0080FF', name: 'bleu ciel' },
+    { hex: '0000FF', name: 'bleu' },
+    { hex: '8000FF', name: 'violet' },
+    { hex: 'FF0080', name: 'rose' },
+    { hex: 'FFB060', name: 'blanc chaud' },
+    { hex: 'FFFFFF', name: 'blanc' },
+  ];
 
   readonly effects: EffectTile[] = [
-    { name: 'solid', label: 'Couleur', icon: '🎨', usesColor: true },
-    { name: 'breathing', label: 'Respiration', icon: '💓', usesColor: true },
-    { name: 'twinkle', label: 'Étoiles', icon: '✨', usesColor: true },
-    { name: 'rainbow', label: 'Arc-en-ciel', icon: '🌈', usesColor: false },
-    { name: 'chase', label: 'Chenillard', icon: '🚂', usesColor: true },
+    { name: 'solid', label: 'Couleur fixe', usesColor: true },
+    { name: 'breathing', label: 'Respiration', usesColor: true },
+    { name: 'twinkle', label: 'Étoiles', usesColor: true },
+    { name: 'rainbow', label: 'Arc-en-ciel', usesColor: false },
+    { name: 'chase', label: 'Chenillard', usesColor: true },
+  ];
+
+  readonly modes: { mode: RemoteMode; label: string }[] = [
+    { mode: 'program', label: 'Automatique' },
+    { mode: 'file', label: 'Une animation' },
+    { mode: 'effect', label: 'Ambiance' },
   ];
 
   status: LedsStatus | undefined;
   animations: string[] = [];
+  program: LedProgram | undefined;
   points: Point[] = [];
+  durations: Record<string, number> = {};
   busy = false;
   unreachable = false;
+  filter: LibraryFilter = 'all';
+  search = '';
   // slider values (not overwritten by the status while the user moves them)
   brightness = 255;
   speed = 50;
+  // last animation played alone, to come back to it with « Une animation »
+  private lastFile = '';
 
   private subscription?: Subscription;
 
@@ -59,6 +84,7 @@ export class RemoteComponent implements OnInit, OnDestroy {
     });
     this.remoteService.getState().then((status) => this.setStatus(status));
     this.remoteService.getPoints().then((points) => (this.points = points));
+    this.remoteService.getProgram().then((program) => (this.program = program));
     this.loadAnimations();
   }
 
@@ -82,33 +108,85 @@ export class RemoteComponent implements OnInit, OnDestroy {
     return this.status?.on ?? this.status?.animOn ?? false;
   }
 
+  get mode(): RemoteMode | undefined {
+    return this.isOn ? this.status?.mode : undefined;
+  }
+
+  get modeLabel(): string {
+    return this.modes.find((m) => m.mode === this.mode)?.label ?? '';
+  }
+
   get currentEffect(): EffectTile | undefined {
-    return this.status?.mode === 'effect' ? this.effects.find((e) => e.name === this.status?.effect) : undefined;
+    return this.mode === 'effect' ? this.effects.find((e) => e.name === this.status?.effect) : undefined;
   }
 
   get color(): string {
     return this.status?.color ?? 'FF0000';
   }
 
-  // the animation played by the program right now (automatic mode)
-  get programAnim(): string {
-    return this.isOn && this.status?.mode === 'program' ? (this.status?.anim ?? '') : '';
+  // the animation on the tree right now (program or loop)
+  get liveAnim(): string {
+    if (this.mode === 'program') return this.status?.anim ?? '';
+    if (this.mode === 'file') return this.status?.file ?? this.status?.anim ?? '';
+    return '';
   }
 
-  isAnimInProgram(name: string): boolean {
-    return !!name && this.programAnim === name;
+  get liveTitle(): string {
+    if (!this.isOn) return 'Sapin éteint';
+    if (this.mode === 'effect') return this.currentEffect?.label ?? 'Ambiance';
+    return this.liveAnim ? this.label(this.liveAnim) : this.mode === 'program' ? 'Programme' : '';
   }
 
-  isAnimActive(name: string): boolean {
-    return this.isOn && this.status?.mode === 'file' && this.status?.file === name;
+  get liveSubtitle(): string {
+    if (!this.isOn) return 'Allumez-le pour reprendre là où il en était.';
+    if (this.mode === 'program') {
+      const next = this.nextInProgram;
+      return next ? `Suit le programme · ensuite : ${this.label(next)}` : 'Suit le programme';
+    }
+    if (this.mode === 'file') return 'Joue en boucle';
+    if (this.mode === 'effect') return this.currentEffect?.usesColor ? 'Calculée par le sapin, dans la couleur choisie' : 'Calculée par le sapin';
+    return '';
+  }
+
+  // the animation after the current one in the program (first occurrence)
+  get nextInProgram(): string {
+    const anims = this.program?.anims ?? [];
+    const i = anims.indexOf(this.liveAnim);
+    return i >= 0 && anims.length > 1 ? anims[(i + 1) % anims.length] : '';
+  }
+
+  get brightnessPercent(): number {
+    return Math.round((this.brightness * 100) / 255);
+  }
+
+  get programCount(): number {
+    return this.animations.filter((a) => this.inProgram(a)).length;
+  }
+
+  // library after the filter and the search
+  get shownAnimations(): string[] {
+    const words = this.normalize(this.search).split(/\s+/).filter(Boolean);
+    return this.animations.filter((a) => {
+      if (this.filter === 'program' && !this.inProgram(a)) return false;
+      const name = this.normalize(this.label(a));
+      return words.every((w) => name.includes(w));
+    });
+  }
+
+  inProgram(name: string): boolean {
+    return !!this.program?.anims.includes(name);
+  }
+
+  isAnimLive(name: string): boolean {
+    return !!name && this.liveAnim === name;
   }
 
   isEffectActive(name: LedsEffect): boolean {
-    return this.isOn && this.status?.mode === 'effect' && this.status?.effect === name;
+    return this.mode === 'effect' && this.status?.effect === name;
   }
 
   isColorActive(color: string): boolean {
-    return this.isOn && !!this.currentEffect?.usesColor && this.color === color;
+    return !!this.currentEffect?.usesColor && this.color === color;
   }
 
   // ------------------------------------------------------------------
@@ -118,8 +196,13 @@ export class RemoteComponent implements OnInit, OnDestroy {
     this.run(() => this.remoteService.setPower(!this.isOn));
   }
 
-  backToProgram() {
-    this.run(() => this.remoteService.setMode('program'));
+  setMode(mode: RemoteMode) {
+    if (mode === 'file') {
+      const name = this.lastFile || this.liveAnim || this.animations[0];
+      if (name) this.playAnim(name);
+      return;
+    }
+    this.run(() => this.remoteService.setMode(mode));
   }
 
   surprise() {
@@ -128,6 +211,15 @@ export class RemoteComponent implements OnInit, OnDestroy {
 
   playAnim(name: string) {
     this.run(() => this.remoteService.playAnim(name));
+  }
+
+  // previous / next animation of the library (as shown), played in loop
+  step(delta: number) {
+    const list = this.shownAnimations.length ? this.shownAnimations : this.animations;
+    if (list.length === 0) return;
+    const i = list.indexOf(this.liveAnim);
+    const next = i < 0 ? (delta > 0 ? 0 : list.length - 1) : (i + delta + list.length) % list.length;
+    this.playAnim(list[next]);
   }
 
   playEffect(effect: EffectTile) {
@@ -151,6 +243,18 @@ export class RemoteComponent implements OnInit, OnDestroy {
     this.run(() => this.remoteService.setEffect({ speed: value }));
   }
 
+  setFilter(filter: LibraryFilter) {
+    this.filter = filter;
+  }
+
+  setSearch(value: string) {
+    this.search = value;
+  }
+
+  onPreview(name: string, preview: LedAnimPreview) {
+    if (preview.durationMs) this.durations[name] = preview.durationMs;
+  }
+
   // ------------------------------------------------------------------
   // Display helpers
   // ------------------------------------------------------------------
@@ -158,26 +262,32 @@ export class RemoteComponent implements OnInit, OnDestroy {
     return '#' + color;
   }
 
-  // the same pretty gradient for an animation every time
-  animGradient(name: string): string {
-    let hash = 0;
-    for (const c of name) {
-      hash = (hash * 31 + c.charCodeAt(0)) % 360;
-    }
-    return `linear-gradient(135deg, hsl(${hash}, 85%, 55%), hsl(${(hash + 70) % 360}, 85%, 45%))`;
-  }
-
   // full name, only the "_" become spaces (Sparkle_0010 -> Sparkle 0010)
   label(name: string): string {
     return name.replace(/_+/g, ' ').trim() || name;
   }
 
+  duration(name: string): string {
+    const ms = this.durations[name];
+    if (!ms) return '';
+    const s = Math.round(ms / 1000);
+    if (s < 60) return `${s} s`;
+    return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`;
+  }
+
+  private normalize(text: string): string {
+    return text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '');
+  }
 
   private setStatus(status: LedsStatus | undefined) {
     if (!status) {
       return;
     }
     this.status = status;
+    if (status.mode === 'file' && status.file) this.lastFile = status.file;
     if (status.brightness !== undefined) this.brightness = status.brightness;
     if (status.speed !== undefined) this.speed = status.speed;
   }

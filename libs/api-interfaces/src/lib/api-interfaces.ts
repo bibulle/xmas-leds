@@ -175,6 +175,7 @@ export interface LedAnimPreview {
   frameMs: number;
   leds: number;
   frames: string[];
+  durationMs?: number; // length of the whole animation (the preview stops at 8 s)
 }
 
 export interface LedsEffectParams {
