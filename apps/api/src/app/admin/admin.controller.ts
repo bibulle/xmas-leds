@@ -10,6 +10,8 @@ import {
   Body,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiReturn } from '@xmas-leds/api-interfaces';
+import { EventsService } from '../events/events.service';
 import { Response } from 'express';
 import { createReadStream, createWriteStream, existsSync, readFileSync } from 'fs';
 import { ConfigService } from '@nestjs/config';
@@ -25,13 +27,21 @@ export class AdminController {
 
   constructor(
     private configService: ConfigService,
-    private ledsService: LedsService
+    private ledsService: LedsService,
+    private events: EventsService
   ) {}
+
+  // journal of the tree (#100): the last 24 hours, the most recent first
+  @Get('events')
+  getEvents(): ApiReturn {
+    return { events: this.events.list() };
+  }
 
   // restart the tree (#97)
   @Post('restart')
   async restart(): Promise<{ restart: boolean }> {
     await this.ledsService.restartTree();
+    this.events.add('restart', 'Redémarrage du sapin demandé');
     return { restart: true };
   }
 
@@ -244,6 +254,8 @@ export class AdminController {
 
       // Clean up temp directory
       await rm(tempDir, { recursive: true, force: true });
+      // (written after the files: the journal of the backup does not replace this one)
+      this.events.add('restore', `Sauvegarde restaurée (${extractedFiles.length} fichiers)`, true);
 
       return {
         success: true,
@@ -252,6 +264,7 @@ export class AdminController {
       };
     } catch (error) {
       console.error('Import error:', error);
+      this.events.add('restore', `Échec de la restauration d'une sauvegarde : ${error.message}`, false);
       throw new InternalServerErrorException(
         `Error importing data: ${error.message}`
       );

@@ -7,12 +7,13 @@ import { basename, join } from 'path';
 import { AnimationService } from '../animation/animation.service';
 import { LedsService } from '../leds/leds.service';
 import { StatusGateway } from '../status/status.gateway';
+import { EventsService } from '../events/events.service';
 
 @Controller('program')
 export class ProgramController {
   readonly logger = new Logger(ProgramController.name);
 
-  constructor(private ledsService: LedsService, private animationService: AnimationService, private readonly progressGateway: StatusGateway) {
+  constructor(private ledsService: LedsService, private animationService: AnimationService, private readonly progressGateway: StatusGateway, private events: EventsService) {
     // MulterModule.register({
     //   dest: './upload',
     // });
@@ -172,6 +173,7 @@ export class ProgramController {
       this.saveLastSend(report);
 
       this.progressGateway.sendProgress(100, 'Programme envoyé');
+      this.events.add('send', anims.length > 1 ? `Programme envoyé au sapin (${anims.length} animations)` : `Programme envoyé au sapin (${anims.length} animation)`, true);
       this.logger.log(`Program sent to the tree (${anims.length} animations, ${unused.length} deleted)`);
       return { ok: 'Programme envoyé au sapin' };
     } catch (error) {
@@ -180,6 +182,7 @@ export class ProgramController {
       const message = `${step} : échec (${LedsService.treeErrorMessage(error)})`;
       done(message, false);
       this.saveLastSend(report);
+      this.events.add('send', `Échec de l'envoi du programme : ${message}`, false);
       this.logger.error(`Error sending program to tree: ${message}`);
       throw new HttpException(message, HttpStatus.BAD_GATEWAY);
     }

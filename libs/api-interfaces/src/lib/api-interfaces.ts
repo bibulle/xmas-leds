@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { LedSchedule } from './schedule';
+import { LedEvent } from './events';
 import { Image } from 'image-js';
 
 /**
@@ -22,6 +23,8 @@ export class ApiReturn {
   warning?: string;
   // planning saved on the server (#98)
   schedule?: LedSchedule;
+  // journal of the tree (#100)
+  events?: LedEvent[];
   // id_token?: string;
   // version?: Version;
   // user?: UserAPI;

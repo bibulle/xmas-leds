@@ -75,6 +75,13 @@
           <p class="note">Le fichier remplace celui du même nom sur le serveur.</p>
         </div>
       }
+      <button class="row" [attr.aria-expanded]="showEvents" (click)="showEvents = !showEvents">
+        <span>Journal des événements</span>
+        <span class="hint">dernières 24 h {{ showEvents ? '−' : '+' }}</span>
+      </button>
+      @if (showEvents) {
+        <xmas-leds-events-log></xmas-leds-events-log>
+      }
       <div class="row static">
         <span id="theme-label">Thème</span>
         <span class="flex gap-1" role="radiogroup" aria-labelledby="theme-label">
