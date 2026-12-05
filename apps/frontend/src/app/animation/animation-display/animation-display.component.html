@@ -86,7 +86,7 @@
     <button mat-raised-button [disabled]="getProgramDuration() === 0" (click)="showProgram()">
       <i class="fa-solid fa-lightbulb" title="Show here"></i>
     </button>
-    <button mat-raised-button [disabled]="getProgramDuration() === 0" (click)="sendToTree()">
+    <button mat-raised-button [disabled]="getProgramDuration() === 0 || sending" (click)="sendToTree()">
       <i class="fa-solid fa-tree" title="Send to tree"></i>
     </button>
   </mat-action-row>

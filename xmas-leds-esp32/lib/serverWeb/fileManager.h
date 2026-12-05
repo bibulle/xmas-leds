@@ -8,6 +8,7 @@ bool handleFileRead(String path);
 bool exists(String path);
 void handleFileList();
 void handleFileUpload();
+void handleFileUploadDone();
 void handleFileDelete();
 void handleDeleteAllFiles();
 void handleExecAnim();

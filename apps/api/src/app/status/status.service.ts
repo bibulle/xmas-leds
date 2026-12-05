@@ -20,6 +20,11 @@ export class StatusService {
       this._statusGateway.sendStatus({ defined: false });
       return;
     }
+    // a program is being sent: do not disturb the tree (one request at a time),
+    // the pages keep the last status
+    if (this.ledsService.transferring) {
+      return;
+    }
 
     try {
       const status: LedsStatus = await this.ledsService.getStatus();
