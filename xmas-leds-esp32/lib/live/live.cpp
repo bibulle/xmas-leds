@@ -288,7 +288,7 @@ void live_update()
       effectCleared = true;
     }
   }
-  else
+  else if (!isAnimPaused())
   {
     if (effectCleared)
     {
@@ -340,6 +340,7 @@ bool live_setMode(LiveMode m, const String &file)
     }
   }
 
+  setAnimPaused(false);
   mode = m;
   if (m == LIVE_FILE)
   {
@@ -407,10 +408,35 @@ void live_setEffect(LiveEffect e, RgbColor c1, RgbColor c2, uint8_t s)
   }
   else
   {
+    setAnimPaused(false);
     effectDirty = true;
     toggleStopAnimation(false);
     markChanged();
   }
+}
+
+bool live_setPaused(bool value)
+{
+  if (isStopAnimation())
+  {
+    return false; // switched off: nothing to pause
+  }
+  unsigned long pausedFor = setAnimPaused(value);
+  // the effects go on from the frozen image
+  effectStart += pausedFor;
+  lastStep += pausedFor;
+  return true;
+}
+
+bool live_step(int direction)
+{
+  if (mode != LIVE_PROGRAM)
+  {
+    return false;
+  }
+  toggleStopAnimation(false);
+  programStep(direction);
+  return true;
 }
 
 LiveEffect live_getEffect()
@@ -449,5 +475,17 @@ String live_statusFields()
   s += ",\"color2\":\"" + hexColor(color2) + "\"";
   s += ",\"speed\":" + String(speed);
   s += ",\"brightness\":" + String(getBrightness());
+  // pause and progress (#96)
+  s += ",\"paused\":";
+  s += isAnimPaused() ? "true" : "false";
+  if (mode != LIVE_EFFECT)
+  {
+    s += ",\"progress\":" + String(getAnimProgress());
+  }
+  if (mode == LIVE_PROGRAM)
+  {
+    s += ",\"pass\":" + String(getProgramPass());
+    s += ",\"passes\":" + String(getProgramPasses());
+  }
   return s;
 }

@@ -156,13 +156,45 @@ export class RemoteComponent implements OnInit, OnDestroy {
 
   get liveSubtitle(): string {
     if (!this.isOn) return 'Allumez-le pour reprendre là où il en était.';
+    const paused = this.paused ? 'En pause · ' : '';
     if (this.mode === 'program') {
       const next = this.nextInProgram;
-      return next ? `Suit le programme · ensuite : ${this.label(next)}` : 'Suit le programme';
+      const pass = this.passLabel;
+      const parts = [pass || 'Suit le programme', ...(next ? [`ensuite : ${this.label(next)}`] : [])];
+      return paused + parts.join(' · ');
     }
-    if (this.mode === 'file') return 'Joue en boucle';
+    if (this.mode === 'file') return paused + 'Joue en boucle';
+    if (this.mode === 'effect' && this.paused) return 'En pause';
     if (this.mode === 'effect') return this.currentEffect?.usesColor ? 'Calculée par le sapin, dans la couleur choisie' : 'Calculée par le sapin';
     return '';
+  }
+
+  // ===== pause and progress (#96), with a firmware that knows them =====
+
+  get canPause(): boolean {
+    return this.isOn && this.status?.paused !== undefined;
+  }
+
+  get paused(): boolean {
+    return this.isOn && this.status?.paused === true;
+  }
+
+  // "2e passage sur 3" (only when the animation is played more than once)
+  get passLabel(): string {
+    const pass = this.status?.pass ?? 0;
+    const passes = this.status?.passes ?? 0;
+    if (this.mode !== 'program' || passes < 2 || pass < 1) return '';
+    return `${pass === 1 ? '1er' : pass + 'e'} passage sur ${passes}`;
+  }
+
+  // progress in the current animation, undefined when unknown (effect, older firmware)
+  get liveProgress(): number | undefined {
+    if (!this.isOn || this.mode === 'effect') return undefined;
+    return this.status?.progress;
+  }
+
+  togglePause() {
+    this.run(() => this.remoteService.setPaused(!this.paused));
   }
 
   // the animation after the current one in the program (first occurrence)
@@ -239,8 +271,13 @@ export class RemoteComponent implements OnInit, OnDestroy {
     this.run(() => this.remoteService.playAnim(name));
   }
 
-  // previous / next animation of the library (as shown, with the search), played in loop
+  // in the program: previous / next line of the program (firmware #96);
+  // otherwise previous / next animation of the library (as shown, with the search), played in loop
   step(delta: number) {
+    if (this.mode === 'program' && this.status?.pass !== undefined) {
+      this.run(() => this.remoteService.stepProgram(delta > 0 ? 1 : -1));
+      return;
+    }
     const list = this.shownAnimations.length ? this.shownAnimations : this.animations;
     if (list.length === 0) return;
     const i = list.indexOf(this.liveAnim);

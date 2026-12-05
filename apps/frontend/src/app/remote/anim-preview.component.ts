@@ -38,6 +38,8 @@ export class AnimPreviewComponent implements AfterViewInit, OnDestroy {
   bottom = input(0);
   // dot size factor (bigger on the large live preview)
   dotScale = input(1);
+  // the tree is paused: the preview keeps its image
+  paused = input(false);
   loadedPreview = output<LedAnimPreview>();
 
   private canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -145,7 +147,7 @@ export class AnimPreviewComponent implements AfterViewInit, OnDestroy {
       this.positionsFrom = this.points().length;
     }
     const frame = this.frames[this.frame % this.frames.length];
-    this.frame++;
+    if (!this.paused()) this.frame++;
 
     // keep the tree proportions in the middle of the tile, leave room for the name at the bottom
     const pad = 8 * ratio;

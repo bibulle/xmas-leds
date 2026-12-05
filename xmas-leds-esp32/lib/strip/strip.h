@@ -32,5 +32,18 @@ const char *getLoopAnim();
 // Name of the animation being played ("" if none)
 const char *getCurrentAnimName();
 
+// previous (-1) or next (1) line of the program, from a black strip (nothing when an animation is looped)
+void programStep(int direction);
+
+// pause (#96): the leds keep the current image. Returns how long it was paused (when resumed).
+unsigned long setAnimPaused(bool value);
+bool isAnimPaused();
+
+// progress of the program: play of the current line (1..passes), 0 outside the program
+int getProgramPass();
+int getProgramPasses();
+// progress in the current animation, 0-100
+int getAnimProgress();
+
 void toggleStopAnimation(boolean val);
 boolean isStopAnimation();

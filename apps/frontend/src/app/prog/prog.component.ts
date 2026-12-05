@@ -10,6 +10,7 @@ import { GENERATOR_LABELS } from '../animation/animation-editor/animation-editor
 import { PointsService } from '../points/points.service';
 import { StatusService } from '../status/status.service';
 import { TreeComponent } from '../tree/tree.component';
+import { ScheduleComponent } from './schedule/schedule.component';
 
 // color of each animation of the list (and of its part of the timeline)
 const COLORS = ['#7FC8FF', '#F2B544', '#A779FF', '#FF6FA8', '#4AA8FF', '#3FB97F', '#FF9F5A', '#5FD4C4'];
@@ -26,7 +27,7 @@ interface Row {
   templateUrl: './prog.component.html',
   styleUrl: './prog.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, FormsModule, MatSlider, MatSliderThumb, RouterLink, TreeComponent],
+  imports: [CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, FormsModule, MatSlider, MatSliderThumb, RouterLink, ScheduleComponent, TreeComponent],
 })
 export class ProgComponent implements OnInit, OnDestroy {
   private pointsService = inject(PointsService);

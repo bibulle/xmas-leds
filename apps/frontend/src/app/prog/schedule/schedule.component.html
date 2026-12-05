@@ -1,0 +1,56 @@
+<section class="xl-card" aria-label="Planning">
+  <div class="head">
+    <h2>Planning</h2>
+    <label class="switch">
+      <input type="checkbox" [(ngModel)]="schedule.enabled" [disabled]="!loaded" />
+      <span>Planning actif</span>
+    </label>
+  </div>
+  <p class="hint">Les heures où le sapin s'allume tout seul, et à quelle luminosité. En dehors, il est éteint.</p>
+
+  <div class="frieze" [class.off]="!schedule.enabled" aria-hidden="true">
+    @for (segment of segments; track $index) {
+      <span class="slot" [style.left.%]="segment.left" [style.width.%]="segment.width" [style.opacity]="segment.opacity" [title]="segment.title"></span>
+    }
+    @if (nowLeft !== undefined) {
+      <span class="now" [style.left.%]="nowLeft"></span>
+    }
+  </div>
+  <div class="scale" aria-hidden="true">
+    @for (h of hours; track h) {
+      <span>{{ h }} h</span>
+    }
+  </div>
+
+  <ul class="slots">
+    @for (slot of schedule.slots; track slot; let i = $index) {
+      <li>
+        <input type="time" [(ngModel)]="slot.start" [attr.aria-label]="'Début de la plage ' + (i + 1)" required />
+        <span class="to">→</span>
+        <input type="time" [(ngModel)]="slot.end" [attr.aria-label]="'Fin de la plage ' + (i + 1)" required />
+        <mat-slider [min]="minBrightness" max="100" step="5" class="bright">
+          <input matSliderThumb [(ngModel)]="slot.brightness" [attr.aria-label]="'Luminosité de la plage ' + (i + 1)" />
+        </mat-slider>
+        <span class="pct">{{ slot.brightness }} %</span>
+        <button class="del" (click)="removeSlot(i)" [attr.aria-label]="'Supprimer la plage ' + (i + 1)" title="Supprimer">×</button>
+      </li>
+    } @empty {
+      <li class="hint">Aucune plage : le sapin restera éteint tant que le planning est actif.</li>
+    }
+  </ul>
+
+  @if (schedule.slots.length < maxSlots) {
+    <button class="add" (click)="addSlot()">+ Ajouter une plage</button>
+  }
+
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+
+  <div class="foot">
+    <p class="hint state" aria-live="polite">{{ treeState }}</p>
+    <button class="xl-btn primary" [disabled]="!loaded || saving || !!error || (!dirty && onTree !== false)" (click)="save()">
+      {{ saving ? 'Envoi…' : 'Enregistrer le planning' }}
+    </button>
+  </div>
+</section>
