@@ -1,0 +1,58 @@
+<div class="screen">
+  <xmas-leds-tree [points]="placedPoints" [fill]="true" [highlights]="highlights" (ledClick)="onTreeClick($event)"></xmas-leds-tree>
+  <span class="legend" aria-hidden="true">
+    <i class="sus"></i> à vérifier · <i class="fix"></i> corrigée · cliquer une LED pour l'allumer sur le sapin
+  </span>
+</div>
+
+<div class="check">
+  <div class="head">
+    <h3>
+      @if (suspects.length > 0) {
+        {{ suspects.length }} LED à vérifier
+      } @else {
+        Aucune LED douteuse
+      }
+      @if (fixedCount > 0) {
+        <small>· {{ fixedCount }} corrigée{{ fixedCount > 1 ? 's' : '' }}</small>
+      }
+    </h3>
+    <div class="actions">
+      @if (fixedCount > 0) {
+        <button class="link" (click)="undoAll()">Annuler les corrections</button>
+      }
+      @if (suspects.length > 1) {
+        <button class="xl-btn" (click)="fixAll()">Toutes entre leurs voisines</button>
+      }
+    </div>
+  </div>
+
+  @if (selected !== undefined && !selectedSuspect) {
+    <div class="row on">
+      <span class="name">{{ label(selected) }}</span>
+      <span class="why">{{ isFixed(selected) ? 'corrigée · ' : '' }}allumée seule sur le sapin</span>
+      <span class="btns">
+        <button class="link" (click)="fix(selected)">Placer entre ses voisines</button>
+      </span>
+    </div>
+  }
+
+  @if (suspects.length > 0) {
+    <ul>
+      @for (s of suspects; track s.index) {
+        <li class="row" [class.on]="s.index === selected">
+          <button class="name" (click)="select(s.index)" [attr.aria-pressed]="s.index === selected">{{ label(s.index) }}</button>
+          <span class="why">{{ s.reason }}{{ s.index === selected ? ' · allumée seule sur le sapin' : '' }}</span>
+          @if (s.index === selected) {
+            <span class="btns">
+              <button class="link" (click)="fix(s.index)">Placer entre ses voisines</button>
+              <button class="link" (click)="keep(s.index)">Elle est bien placée</button>
+            </span>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="hint">Les LED suivent bien le fil. Cliquer une LED du sapin l'allume sur le vrai sapin pour la vérifier.</p>
+  }
+</div>

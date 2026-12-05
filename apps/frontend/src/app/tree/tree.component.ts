@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Point } from '@xmas-leds/api-interfaces';
 import * as THREE from 'three';
 import { Subscription } from 'rxjs';
@@ -26,6 +26,10 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
   @Input() public fill = false;
   // 3d: turning slowly, front / top: fixed
   @Input() public view: TreeView = '3d';
+  // leds lit in a color whatever the animation says, by index in points (#101: leds to check)
+  @Input() public highlights: Record<number, string> = {};
+  // a click on a led (not a drag to turn the tree): its index in points (#101)
+  @Output() public ledClick = new EventEmitter<number>();
 
   private cameraX = 100;
   private cameraY = 20;
@@ -155,7 +159,20 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
     }
     // the same points again (a new array with the same positions): keep the camera where the user put it
     if (changes['points'] && this.samePoints(this.points)) {
+      if (changes['highlights']) this.applyHighlights();
       return;
+    }
+    // the same leds, some moved (a led corrected, #101): only the positions change, the camera stays
+    if (changes['points'] && this.leds && this.points.length === this.ledCount && this.shownPoints.length === this.ledCount) {
+      this.shownPoints = this.points.map((p) => ({ ...p }));
+      const positions = this.leds.geometry.getAttribute('position') as THREE.BufferAttribute;
+      this.points.forEach((p, i) => positions.setXYZ(i, p.x, p.y, p.z));
+      positions.needsUpdate = true;
+      this.applyHighlights();
+      return;
+    }
+    if (changes['highlights'] && !changes['points']) {
+      this.applyHighlights();
     }
     if (changes['points'] && this.points.length > 0 && this.camera) {
       this.shownPoints = this.points.map((p) => ({ ...p }));
@@ -173,6 +190,8 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
       this.disposeLeds();
       this.leds = this.createLeds(this.points);
       this.scene.add(this.leds);
+      this.highlighted = [];
+      this.applyHighlights();
     }
   }
 
@@ -259,6 +278,56 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
     lit.needsUpdate = true;
   }
 
+  // the leds lit by highlights (to switch them off when they are not anymore)
+  private highlighted: number[] = [];
+
+  private applyHighlights() {
+    if (!this.leds) return;
+    const next = Object.keys(this.highlights ?? {}).map(Number);
+    this.highlighted.filter((i) => !next.includes(i)).forEach((i) => this.setColor(i, 0, 0, 0));
+    for (const i of next) {
+      const c = new THREE.Color(this.highlights[i]);
+      this.setColor(i, Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255));
+    }
+    this.highlighted = next;
+  }
+
+  // ===== click on a led =====
+  private down?: { x: number; y: number };
+
+  private onPointerDown = (e: PointerEvent) => (this.down = { x: e.clientX, y: e.clientY });
+
+  private onPointerUp = (e: PointerEvent) => {
+    const down = this.down;
+    this.down = undefined;
+    // a drag turns the tree: not a click
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || !this.ledClick.observed) return;
+    const index = this.ledAt(e.clientX, e.clientY);
+    if (index >= 0) this.ledClick.emit(index);
+  };
+
+  // the led drawn closest to this point of the screen (within 14 px), -1 if none
+  private ledAt(clientX: number, clientY: number): number {
+    if (!this.leds || !this.camera) return -1;
+    const rect = this.canvas.getBoundingClientRect();
+    const positions = this.leds.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    let best = -1;
+    let bestDistance = 14;
+    for (let i = 0; i < this.ledCount; i++) {
+      v.fromBufferAttribute(positions, i).project(this.camera);
+      if (v.z > 1) continue;
+      const x = rect.left + ((v.x + 1) / 2) * rect.width;
+      const y = rect.top + ((1 - v.y) / 2) * rect.height;
+      const d = Math.hypot(x - clientX, y - clientY);
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
   private disposeLeds() {
     if (!this.leds) return;
     this.scene.remove(this.leds);
@@ -270,6 +339,8 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
 
   ngAfterViewInit() {
     this.createScene();
+    this.canvas.addEventListener('pointerdown', this.onPointerDown);
+    this.canvas.addEventListener('pointerup', this.onPointerUp);
     this.startRenderingLoop();
     // points already known (page opened again)
     if (this.points.length > 0) {
@@ -279,6 +350,8 @@ export class TreeComponent implements OnInit, AfterViewInit, OnChanges, OnDestro
 
   ngOnDestroy() {
     cancelAnimationFrame(this.frame);
+    this.canvas?.removeEventListener('pointerdown', this.onPointerDown);
+    this.canvas?.removeEventListener('pointerup', this.onPointerUp);
     this.colorSubscription?.unsubscribe();
     this.resizeObserver?.disconnect();
     this.controls?.dispose();

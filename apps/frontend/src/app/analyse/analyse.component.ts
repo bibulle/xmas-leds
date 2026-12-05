@@ -3,9 +3,10 @@ import { RouterLink } from '@angular/router';
 import { Advancement, Config, Point, Status } from '@xmas-leds/api-interfaces';
 import { Subscription } from 'rxjs';
 import { ConfigService } from '../config.service';
-import { TreeComponent } from '../tree/tree.component';
 import { AnalyseService, FoundLed } from './analyse.service';
 import { CaptureComponent } from './capture/capture.component';
+import { LedCheckComponent } from './led-check.component';
+import { facesSeen } from './led-check';
 
 type Step = 'camera' | 'capture' | 'check' | 'save';
 
@@ -16,7 +17,7 @@ const ANGLES = [0, 90, 180, 270];
   templateUrl: './analyse.component.html',
   styleUrls: ['./analyse.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CaptureComponent, RouterLink, TreeComponent],
+  imports: [CaptureComponent, LedCheckComponent, RouterLink],
 })
 export class AnalyzeComponent implements OnInit, OnDestroy {
   private analyseService = inject(AnalyseService);
@@ -139,12 +140,20 @@ export class AnalyzeComponent implements OnInit, OnDestroy {
   // computed once (a new array at each refresh would put the 3D camera back in place)
   missing: number[] = [];
   placedPoints: Point[] = [];
+  // on how many faces each led was seen (#101), unknown with the base file
+  faces?: number[];
 
   private setPoints(points: Point[]) {
-    const placed = (p: Point) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z);
     this.points = points;
-    this.placedPoints = points.filter(placed);
-    this.missing = points.map((p, i) => (placed(p) ? -1 : i)).filter((i) => i >= 0);
+    this.faces = facesSeen(this.found, points.length);
+    this.countPlaced();
+  }
+
+  // (the 3D check corrects the points in place)
+  countPlaced() {
+    const placed = (p: Point) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z);
+    this.placedPoints = this.points.filter(placed);
+    this.missing = this.points.map((p, i) => (placed(p) ? -1 : i)).filter((i) => i >= 0);
   }
 
   // ===== actions =====

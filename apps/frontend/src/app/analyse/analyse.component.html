@@ -99,17 +99,15 @@
           @if (advancement.status === Status.CALCULATING) {
             <div class="calc">Calcul des positions en 3D…</div>
           } @else {
-            <div class="screen">
-              <xmas-leds-tree [points]="placedPoints" [fill]="true"></xmas-leds-tree>
-            </div>
+            <xmas-leds-led-check [points]="points" [faces]="faces" (changed)="countPlaced()"></xmas-leds-led-check>
             <div class="bar">
               <p class="msg">
                 <strong>{{ placedPoints.length }}</strong> LED placées sur {{ points.length }}.
                 @if (missing.length > 0) {
                   <br />
                   <span class="warn">
-                    {{ missing.length }} LED non repérée{{ missing.length > 1 ? 's' : '' }} (allumée{{ missing.length > 1 ? 's' : '' }} sur le sapin) :
-                    {{ missing.slice(0, 20).join(', ') }}{{ missing.length > 20 ? '…' : '' }}
+                    {{ missing.length }} LED non repérée{{ missing.length > 1 ? 's' : '' }} : elle{{ missing.length > 1 ? 's' : '' }} ne ser{{ missing.length > 1 ? 'ont' : 'a' }} pas
+                    utilisée{{ missing.length > 1 ? 's' : '' }} par les animations. « Placer entre ses voisines » les place.
                   </span>
                 }
               </p>

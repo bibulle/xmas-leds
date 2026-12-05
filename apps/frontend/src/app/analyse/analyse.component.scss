@@ -229,15 +229,6 @@ h2 {
   color: var(--xl-muted);
 }
 
-.screen {
-  height: 420px;
-  border-radius: 12px;
-  overflow: hidden;
-  xmas-leds-tree {
-    height: 100%;
-  }
-}
-
 .calc,
 .finished {
   display: flex;
@@ -383,8 +374,5 @@ h2 {
   }
   .xl-card {
     padding: 14px;
-  }
-  .screen {
-    height: 320px;
   }
 }
