@@ -70,12 +70,15 @@ Elle demande un firmware avec le mode live (voir plus bas) et passe par l'API :
 | `POST /api/remote/brightness` | `{"value":128}` |
 | `POST /api/remote/mode` | `{"mode":"program"}` ou `{"mode":"effect"}` |
 | `POST /api/remote/power` | `{"on":true}` |
+| `GET /api/remote/schedule` | (le planning enregistré : `{"schedule":{...}}`) |
+| `POST /api/remote/schedule` | `{"enabled":true,"slots":[{"start":"17:00","end":"23:30","brightness":80}]}` |
 
 Chaque route renvoie le nouvel état du sapin (`{"status":{...}}`), aussi envoyé à toutes les pages ouvertes par le WebSocket.
 
 - **Aperçus** : les tuiles d'animations montrent un aperçu animé, dessiné aux positions des LEDs (`GET /api/remote/preview/<nom>`, calculé depuis le CSV de l'animation côté serveur ; sans ce fichier, la tuile garde un dégradé).
 - **Sur l'écran d'accueil** : la télécommande s'installe comme une application (menu du navigateur → « Ajouter à l'écran d'accueil »).
 - **QR code** : la page Réglages affiche le QR code de la télécommande, à imprimer et coller près du sapin (mettre l'adresse du serveur sur le réseau, pas `localhost`).
+- **Planning** (page Programme) : les plages horaires où le sapin s'allume tout seul, avec une luminosité par plage (au plus 8, une plage peut passer minuit). Il est enregistré par le serveur (`data/schedule.json`) et donné au sapin, qui le suit seul, même serveur éteint : il prend l'heure sur internet (NTP, heure de Paris). Le sapin n'agit qu'au début et à la fin d'une plage, donc un allumage ou une extinction à la main reste en place jusqu'au prochain changement. Si le sapin perd le planning (mémoire effacée, autre carte), le serveur le lui renvoie.
 - **Télécommande de secours** : l'ESP32 sert lui-même une version simple de la télécommande sur `http://xmas-leds.local/` (ou son adresse IP), qui marche même quand le serveur est éteint. Elle est dans le firmware, donc mise à jour par OTA (pas besoin de `uploadfs`). Quand le serveur répond, elle propose un lien vers la télécommande complète : l'interface donne son adresse au serveur (`POST /api/remote/server`, celle du navigateur, sauf `localhost`), qui la transmet au sapin (`POST /server?url=...`, gardée après un redémarrage, renvoyée dans le champ `server` de l'état).
 
 ## Firmware ESP32
@@ -139,6 +142,7 @@ Le firmware sait jouer, en plus du programme, une animation en boucle ou un effe
 | `POST /restart` | redémarre le sapin (bouton « Redémarrer » des Réglages, via `POST /api/admin/restart`) |
 | `POST /anim/pause[?on=1\|0]` | pause : les LED gardent l'image actuelle, animation ou ambiance (sans paramètre : bascule) ; refusé (409) quand le sapin est éteint |
 | `POST /anim/next`, `POST /anim/prev` | animation suivante / précédente du programme, en mode programme seulement (409 sinon) |
+| `POST /schedule?on=1&slots=1700-2330-204;0700-0830-102` | planning : plages `HHMM-HHMM-luminosité 0-255`, `on=0` pour l'arrêter (gardé après un redémarrage) ; `/getStatus` renvoie `schedule`, `scheduleOn`, `timeOk` (heure réglée) et `time` |
 
 `/getStatus` donne aussi la force du WiFi (`rssi`, en dBm), l'adresse IP (`ip`), la version du firmware (`fw`, constante `FIRMWARE_VERSION` de `lib/serverWeb/deviceInfo.h`, à changer avec le firmware) et la date de compilation (`fwBuild`), affichées dans les Réglages.
 

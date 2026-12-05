@@ -3,7 +3,7 @@
 import { All, Controller, Get, Post, Delete, Query, HttpException, HttpStatus, NotFoundException, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import 'multer';
-import { LEDS_EFFECTS, LedsEffect, LedsStatus, SERVER_URL_PATTERN } from '@xmas-leds/api-interfaces';
+import { LEDS_EFFECTS, LedsEffect, LedsStatus, SERVER_URL_PATTERN, activeSlot, scheduleFromTree } from '@xmas-leds/api-interfaces';
 
 @Controller()
 export class LedsController {
@@ -46,6 +46,41 @@ export class LedsController {
   // the simulated board was switched on 13 minutes ago (restarted by POST /restart)
   private startedAt = Date.now() - 772556;
 
+  // planning (#98): slots as the tree keeps them, applied when the planned state changes (like the firmware)
+  private schedule = '';
+  private scheduleOn = false;
+  private lastPlanned = -2;
+
+  private applySchedule() {
+    if (!this.scheduleOn) return;
+    const now = new Date();
+    const planned = activeSlot(scheduleFromTree(this.schedule), now.getHours() * 60 + now.getMinutes());
+    if (planned === this.lastPlanned) return;
+    this.lastPlanned = planned;
+    if (planned < 0) {
+      this.ledStatus.animOn = false;
+    } else {
+      this.ledStatus.animOn = true;
+      this.ledStatus.brightness = Math.round((255 * scheduleFromTree(this.schedule)[planned].brightness) / 100);
+    }
+  }
+
+  private scheduleFields() {
+    const now = new Date();
+    return { schedule: this.schedule, scheduleOn: this.scheduleOn, timeOk: true, time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` };
+  }
+
+  @Post('/schedule')
+  handleSetSchedule(@Query('on') on: string, @Query('slots') slots: string) {
+    const slot = /^([01]\d|2[0-4])[0-5]\d-([01]\d|2[0-4])[0-5]\d-\d{1,3}$/;
+    const items = (slots ?? '').split(';').filter(Boolean);
+    if (items.length > 8 || !items.every((i) => slot.test(i))) throw LedsController.badRequest('Bad Request (slots should be HHMM-HHMM-BBB;...)');
+    this.schedule = items.join(';');
+    this.scheduleOn = on === '1' || on === 'true';
+    this.lastPlanned = -2;
+    return { ...this.liveState(), ...this.scheduleFields() };
+  }
+
   // a small program played by the simulated tree, each animation lasts ANIM_MS (#96)
   private static readonly ANIM_MS = 6000;
   private program = [
@@ -79,6 +114,7 @@ export class LedsController {
 
   private liveState() {
     this.advance();
+    this.applySchedule();
     const s = this.ledStatus;
     return {
       mode: s.mode,
@@ -132,7 +168,7 @@ export class LedsController {
   handleGetStatus() {
     // a WiFi signal that moves a little, like a real one
     const rssi = -58 - Math.round(Math.random() * 6);
-    return { ...this.ledStatus, ...this.liveState(), up: Date.now() - this.startedAt, rssi };
+    return { ...this.ledStatus, ...this.liveState(), ...this.scheduleFields(), up: Date.now() - this.startedAt, rssi };
   }
 
   // restart of the board (#97): the uptime starts again

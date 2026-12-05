@@ -8,5 +8,6 @@ void handleSetBrightness();
 void handlePause();
 void handleNext();
 void handlePrev();
+void handleSetSchedule();
 
 #endif

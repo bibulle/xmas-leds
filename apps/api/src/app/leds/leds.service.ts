@@ -1,6 +1,6 @@
 import { HttpService } from '@nestjs/axios';
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { Led, LedsEffectParams, LedsMode, LedsStatus, SERVER_URL_PATTERN } from '@xmas-leds/api-interfaces';
+import { Led, LedSchedule, LedsEffectParams, LedsMode, LedsStatus, SERVER_URL_PATTERN, scheduleError, scheduleToTree } from '@xmas-leds/api-interfaces';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { ConfigService } from '@nestjs/config';
 import { lastValueFrom, map } from 'rxjs';
@@ -22,6 +22,35 @@ export class LedsService {
     } catch {
       // unknown
     }
+    try {
+      const schedule = existsSync(this.scheduleFile) ? JSON.parse(readFileSync(this.scheduleFile).toString()) : undefined;
+      if (schedule && !scheduleError(schedule)) this.schedule = schedule;
+    } catch {
+      // unknown
+    }
+  }
+
+  // ====================================
+  // Planning of the tree (#98): kept in data/schedule.json, followed by the tree itself
+  // ====================================
+  private readonly scheduleFile = 'data/schedule.json';
+  schedule: LedSchedule | undefined;
+
+  saveSchedule(schedule: LedSchedule) {
+    this.schedule = { enabled: schedule.enabled, slots: schedule.slots.map((s) => ({ start: s.start, end: s.end, brightness: s.brightness })) };
+    mkdirSync('data', { recursive: true });
+    writeFileSync(this.scheduleFile, JSON.stringify(this.schedule, null, 2));
+  }
+
+  // the tree does not have the saved planning (new tree, NVS erased...)
+  scheduleDiffers(status: LedsStatus): boolean {
+    if (!this.schedule || status.schedule === undefined) return false;
+    return status.schedule !== scheduleToTree(this.schedule) || status.scheduleOn !== this.schedule.enabled;
+  }
+
+  async sendScheduleToTree(): Promise<void> {
+    if (!this.schedule) return;
+    await this.liveCall('/schedule', { on: this.schedule.enabled ? 1 : 0, slots: scheduleToTree(this.schedule) }, 'Le firmware du sapin est trop ancien pour le planning');
   }
 
   // ====================================
