@@ -6,6 +6,7 @@ import { from, mergeMap } from 'rxjs';
 import { ConfigService } from './config.service';
 import { NavComponent } from './nav/nav.component';
 import { NotificationComponent } from './notification/notification.component';
+import { ThemeService } from './theme/theme.service';
 
 @Component({
     selector: 'xmas-leds-root',
@@ -18,6 +19,8 @@ export class AppComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private configService = inject(ConfigService);
   private http = inject(HttpClient);
+  // theme of the interface (#99): follows the system in auto
+  readonly themeService = inject(ThemeService);
 
   ngOnInit() {
     this.giveAddressToTree();

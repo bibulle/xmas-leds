@@ -6,6 +6,9 @@
 }
 
 .not-found  {
+  --a: #f0f0f0;
+  --b: #f8f8f8;
+  --c: #ffffff;
   height: 100%;
   width: 100%;
 
@@ -16,11 +19,17 @@
 
 }
 
+:host-context(.xl-light) .not-found {
+  --a: #c9d0d9;
+  --b: #d5dbe3;
+  --c: #bcc4ce;
+}
+
 @keyframes background {
-  0%   {-webkit-mask-position: 0 0;   mask-position: 0   0;   background-color: #f0f0f0;}
-  10%  {-webkit-mask-position: -50px 50px; mask-position: -100px 150px; background-color: #f8f8f8;}
-  25%  {-webkit-mask-position: -100px 150px; mask-position: -100px 150px; background-color: #f0f0f0;}
-  35%  {-webkit-mask-position: -75px 0px; mask-position: -100px 150px; background-color: #f8f8f8;}
-  50%  {-webkit-mask-position: 150px 50px; mask-position: 150px 100px; background-color: #ffffff;}
-  100% {-webkit-mask-position: 0 200px; mask-position: 200px 200px; background-color: #f8f8f8;}
+  0%   {-webkit-mask-position: 0 0;   mask-position: 0   0;   background-color: var(--a);}
+  10%  {-webkit-mask-position: -50px 50px; mask-position: -100px 150px; background-color: var(--b);}
+  25%  {-webkit-mask-position: -100px 150px; mask-position: -100px 150px; background-color: var(--a);}
+  35%  {-webkit-mask-position: -75px 0px; mask-position: -100px 150px; background-color: var(--b);}
+  50%  {-webkit-mask-position: 150px 50px; mask-position: 150px 100px; background-color: var(--c);}
+  100% {-webkit-mask-position: 0 200px; mask-position: 200px 200px; background-color: var(--b);}
 }
