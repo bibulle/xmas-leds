@@ -121,6 +121,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.item-dur {
+  flex: none;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--xl-muted);
+  font-variant-numeric: tabular-nums;
+}
 .item-tag {
   font-size: 11px;
   font-weight: 400;
@@ -238,6 +245,49 @@
   div {
     height: 100%;
     background: var(--xl-accent);
+  }
+}
+.strip {
+  position: relative;
+  height: 28px;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--xl-sidebar);
+  span {
+    flex: 0 1 3px;
+    min-width: 1px;
+    margin: 6px 0;
+    border-radius: 1px;
+    &.off {
+      background: var(--xl-border-strong);
+    }
+  }
+  .head {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--xl-text);
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+    pointer-events: none;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--xl-accent);
+    outline-offset: 2px;
   }
 }
 .times {

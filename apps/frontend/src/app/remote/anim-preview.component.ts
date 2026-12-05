@@ -137,6 +137,7 @@ export class AnimPreviewComponent implements AfterViewInit, OnDestroy {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#0b0f14';
     ctx.fillRect(0, 0, w, h);
     if (this.positionsFrom !== this.points().length && this.preview) {
@@ -152,16 +153,28 @@ export class AnimPreviewComponent implements AfterViewInit, OnDestroy {
     const size = Math.min(w - 2 * pad, areaH);
     const left = (w - size) / 2;
     const top = pad;
-    const radius = Math.max(1.5 * ratio, (size / Math.sqrt(this.positions.length)) * 0.22 * this.dotScale());
+    const radius = Math.max(1.2 * ratio, (size / Math.sqrt(this.positions.length)) * 0.15 * this.dotScale());
 
+    // round leds that shine: a soft halo, then a bright core (added to what is behind)
+    ctx.globalCompositeOperation = 'lighter';
     this.positions.forEach((p, i) => {
       const r = frame[i * 3];
       const g = frame[i * 3 + 1];
       const b = frame[i * 3 + 2];
       if (r + g + b === 0) return;
+      const x = left + p.x * size;
+      const y = top + p.y * size;
+      ctx.fillStyle = `rgba(${r},${g},${b},0.18)`;
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(${r},${g},${b},0.3)`;
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 1.6, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = `rgb(${r},${g},${b})`;
       ctx.beginPath();
-      ctx.arc(left + p.x * size, top + p.y * size, radius, 0, Math.PI * 2);
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.fill();
     });
   }

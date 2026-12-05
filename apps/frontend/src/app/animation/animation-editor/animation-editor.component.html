@@ -34,6 +34,8 @@
                 <span class="item-name" [attr.title]="label(a.titre)">{{ label(a.titre) }}</span>
                 @if (a === selectedAnim && changed) {
                   <span class="item-tag">modifiée</span>
+                } @else if (a.lines?.length) {
+                  <span class="item-dur">{{ time(duration(a)) }}</span>
                 }
               </button>
             }
@@ -82,7 +84,17 @@
           }
         </button>
         <div class="timeline">
-          <div class="bar"><div [style.width.%]="progress"></div></div>
+          @if (ticks.length) {
+            <div class="strip">
+              @for (t of ticks; track $index) {
+                <span [class.off]="!t.color" [style.background]="t.color || null" [style.opacity]="t.opacity"></span>
+              }
+              <i class="head" [style.left.%]="headPos"></i>
+              <input type="range" min="0" [max]="stepCount - 1" [value]="currentStep" (input)="seek($any($event.target).valueAsNumber)" aria-label="Aller à un pas de l'animation" title="Cliquer pour aller à ce pas" />
+            </div>
+          } @else {
+            <div class="bar"><div [style.width.%]="progress"></div></div>
+          }
           <div class="times">
             <span>{{ steps ? 'Pas ' + (step < steps ? step + 1 : steps) + ' / ' + steps : selectedAnim?.lines?.length ? selectedAnim?.lines?.length + ' pas' : 'Pas encore calculée' }}</span>
             <span>{{ time(elapsedMs) }} / {{ time(totalMs || 0) }}</span>
