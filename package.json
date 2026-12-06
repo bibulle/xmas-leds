@@ -5,12 +5,7 @@
   "scripts": {
     "start": "nx serve",
     "build": "nx run-many --target=build --projects=frontend,api",
-    "test": "nx test",
-    "release": "commit-and-tag-version",
-    "release:minor": "commit-and-tag-version --release-as minor",
-    "release:major": "commit-and-tag-version --release-as major",
-    "release:patch": "commit-and-tag-version --release-as patch",
-    "release:first": "commit-and-tag-version --first-release"
+    "test": "nx test"
   },
   "private": true,
   "dependencies": {
@@ -83,7 +78,6 @@
     "angular-eslint": "^22.8.0",
     "autoprefixer": "^10.4.16",
     "babel-plugin-macros": "^3.1.0",
-    "commit-and-tag-version": "^13.5.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "10.1.9",
     "globals": "^17.15.0",

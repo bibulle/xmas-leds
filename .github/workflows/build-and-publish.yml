@@ -1,133 +1,155 @@
 name: Build and Publish
 
+# - Pull request : lint + tests, et construction de l'image Docker (sans la publier).
+# - Push sur main : lint + tests, puis release-please ouvre ou met à jour la Release PR
+#   (version, CHANGELOG.md, version du firmware).
+#   Quand la Release PR est mergée, release-please crée la release vX.Y.Z, on publie
+#   l'image bibulle/xmasleds:VX.Y.Z puis on met à jour myKubernetesConfig (ArgoCD déploie).
+
 on:
-  # run it on push to the default repository branch
   push:
     branches:
       - 'main'
-
-  # run it during pull request
   pull_request:
 
+permissions:
+  contents: write
+  pull-requests: write
+
 env:
-  # Publish (Docker Hub + gitops) only on push to main, never from a pull request
-  PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
   APP_NAME: xmas-leds
   DOCKER_IMAGE: xmasleds
-  VERSION: 0.0.0
   APP_PATH: ./application
   OPS_PATH: ./gitops
   K8S_FILE: xmas-leds/templates/30-deployment-local.yaml
 
 jobs:
-  # define job to build and publish docker image
-  build-and-push-docker-image:
-    name: Build Docker image and push to repositories
-    # run only when code is compiling and tests are passing
+  # ── Lint + tests ────────────────────────────────────────────────────────────
+  test:
+    name: Lint and tests
     runs-on: ubuntu-latest
-
-    env:
-        actions_token: ${{ secrets.ACTIONS_TOKEN }}
-        dockerhub_username: ${{ secrets.DOCKERHUB_USERNAME }}
-        dockerhub_password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-    # steps to perform in job
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          path: ${{env.APP_PATH}}
-
-      - name: Checkout gitops
-        uses: actions/checkout@v4
-        if: ${{ env.actions_token != '' && env.PUBLISH == 'true' }}
-        with:
-          repository: bibulle/myKubernetesConfig
-          token: ${{ env.actions_token }}
-          path: ${{env.OPS_PATH}}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: ${{env.APP_PATH}}/package-lock.json
-
-      - name: Install dependencies
-        run: |
-          cd ${{env.APP_PATH}}
-          npm ci
-
+      - run: npm ci
       - name: Lint
-        run: |
-          cd ${{env.APP_PATH}}
-          npx nx run-many --target=lint
+        run: npx nx run-many --target=lint
+      - name: Tests
+        run: npx nx run-many --target=test
+
+  # ── Release (release-please) ────────────────────────────────────────────────
+  release:
+    name: Release please
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # ── Build Docker ────────────────────────────────────────────────────────────
+  # Sur PR : construction seule (rien n'est publié), en parallèle des tests.
+  # Sur main : seulement après des tests verts, quand release-please vient de créer une release.
+  docker:
+    name: Build Docker image
+    needs: [release]
+    # always() : sur PR, le job release est sauté et ne doit pas bloquer la construction
+    if: >-
+      always() &&
+      (github.event_name == 'pull_request' || needs.release.outputs.release_created == 'true')
+    runs-on: ubuntu-latest
+    env:
+      dockerhub_username: ${{ secrets.DOCKERHUB_USERNAME }}
+      dockerhub_password: ${{ secrets.DOCKERHUB_TOKEN }}
+      PUBLISH: ${{ needs.release.outputs.release_created == 'true' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: ${{ env.APP_PATH }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: ${{ env.APP_PATH }}/package-lock.json
 
       - name: Build application
         run: |
-          cd ${{env.APP_PATH}}
+          cd ${{ env.APP_PATH }}
+          npm ci
           npm run build
 
-      - name: Read package.json
-        id: read_package_json
-        run: |
-          echo "PACKAGE_JSON=$(jq -c . < ${{env.APP_PATH}}/package.json)" >> $GITHUB_ENV
+      - name: Read version
+        run: echo "VERSION=$(jq -r .version ${{ env.APP_PATH }}/package.json)" >> $GITHUB_ENV
 
-      - name: Retrieve values from package.json
-        id: retrieve_package_json
-        run: |
-          echo "VERSION=${{fromJson(env.PACKAGE_JSON).version}}" >> $GITHUB_ENV
-
-      - name: Calculate docker tags
+      - name: Calculate docker tags (with DockerHub credentials)
         if: ${{ env.dockerhub_username != '' && env.dockerhub_password != '' }}
-        run : |
-          echo "DOCKER_TAGS=${{env.dockerhub_username}}/${{env.DOCKER_IMAGE}}:latest, ${{env.dockerhub_username}}/${{env.DOCKER_IMAGE}}:V${{env.VERSION}}" >> $GITHUB_ENV
+        run: echo "DOCKER_TAGS=${{ env.dockerhub_username }}/${{ env.DOCKER_IMAGE }}:latest,${{ env.dockerhub_username }}/${{ env.DOCKER_IMAGE }}:V${{ env.VERSION }}" >> $GITHUB_ENV
 
-      - name: Calculate docker tags
+      - name: Calculate docker tags (without credentials)
         if: ${{ env.dockerhub_username == '' || env.dockerhub_password == '' }}
-        run : |
-          echo "DOCKER_TAGS=${{env.DOCKER_IMAGE}}:latest" >> $GITHUB_ENV
+        run: echo "DOCKER_TAGS=${{ env.DOCKER_IMAGE }}:latest" >> $GITHUB_ENV
 
-      - run: |
-          echo "Building : ${{env.DOCKER_IMAGE}}:${{env.VERSION}}"
-
-      - name: Set up Docker Buildx
-        id: buildx
-        uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       - name: Login to DockerHub
-        id: login_dockerhub
-        uses: docker/login-action@v3
-        if: ${{ env.dockerhub_username != '' && env.dockerhub_password != '' && env.PUBLISH == 'true' }}
+        uses: docker/login-action@v4
+        if: ${{ env.PUBLISH == 'true' && env.dockerhub_username != '' && env.dockerhub_password != '' }}
         with:
           username: ${{ env.dockerhub_username }}
           password: ${{ env.dockerhub_password }}
 
-      - name: Build and push
-        id: docker_build
-        uses: docker/build-push-action@v6
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v7
         with:
-          context: ${{env.APP_PATH}}
-          push: ${{ env.dockerhub_username != '' && env.dockerhub_password != '' && env.PUBLISH == 'true' }}
-          tags: ${{env.DOCKER_TAGS}}
+          context: ${{ env.APP_PATH }}
+          push: ${{ env.PUBLISH == 'true' && env.dockerhub_username != '' && env.dockerhub_password != '' }}
+          tags: ${{ env.DOCKER_TAGS }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ── Update k8s manifests ────────────────────────────────────────────────────
+  update-k8s:
+    name: Update k8s manifests
+    needs: [release, docker]
+    if: ${{ needs.release.outputs.release_created == 'true' && needs.docker.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      actions_token: ${{ secrets.ACTIONS_TOKEN }}
+      VERSION: ${{ needs.release.outputs.version }}
+    steps:
+      - name: Checkout gitops
+        if: ${{ env.actions_token != '' }}
+        uses: actions/checkout@v6
+        with:
+          repository: bibulle/myKubernetesConfig
+          token: ${{ env.actions_token }}
+          path: ${{ env.OPS_PATH }}
 
       - name: Update k8s yaml file
-        id: update_yml
-        if: ${{ env.actions_token != '' && env.PUBLISH == 'true' }}
+        id: update_k8s
+        if: ${{ env.actions_token != '' }}
         run: |
-          cd ${{env.OPS_PATH}}
-          image="bibulle\/${{env.DOCKER_IMAGE}}"
-          sed -i "s/image: ${image}:.*/image: ${image}:V${{env.VERSION}}/g" ${{env.K8S_FILE}}
-          status=`git status -s | wc -l | bc`
-          echo "line_modified=$status" >> $GITHUB_OUTPUT
+          cd ${{ env.OPS_PATH }}
+          image="bibulle\/${{ env.DOCKER_IMAGE }}"
+          [ -f "${{ env.K8S_FILE }}" ] && sed -i "s/image: ${image}:.*/image: ${image}:V${{ env.VERSION }}/g" ${{ env.K8S_FILE }}
+          echo "lines_modified=$(git status -s | wc -l)" >> $GITHUB_OUTPUT
 
-      - name: Commit k8s yaml file
-        id: commit_yml
-        if: env.actions_token != '' && env.PUBLISH == 'true' && steps.update_yml.outputs.line_modified != '0'
+      - name: Commit k8s yaml
+        if: ${{ env.actions_token != '' && steps.update_k8s.outputs.lines_modified != '0' }}
         run: |
-          cd ${{env.OPS_PATH}}
-          git config --global user.email "${GITHUB_ACTOR}"
-          git config --global user.name "${GITHUB_ACTOR}@users.noreply.github.com"
+          cd ${{ env.OPS_PATH }}
+          git config --global user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+          git config --global user.name "${GITHUB_ACTOR}"
           git add .
-          git commit -am "Update version of ${{env.APP_NAME}} (${{env.VERSION}})"
+          git commit -m "Update version of ${{ env.APP_NAME }} (V${{ env.VERSION }})"
           git push
