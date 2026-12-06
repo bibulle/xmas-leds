@@ -145,7 +145,7 @@ Le firmware sait jouer, en plus du programme, une animation en boucle ou un effe
 | `POST /anim/next`, `POST /anim/prev` | animation suivante / précédente du programme, en mode programme seulement (409 sinon) |
 | `POST /schedule?on=1&slots=1700-2330-204;0700-0830-102` | planning : plages `HHMM-HHMM-luminosité 0-255`, `on=0` pour l'arrêter (gardé après un redémarrage) ; `/getStatus` renvoie `schedule`, `scheduleOn`, `timeOk` (heure réglée) et `time` |
 
-`/getStatus` donne aussi la force du WiFi (`rssi`, en dBm), l'adresse IP (`ip`), la version du firmware (`fw`, constante `FIRMWARE_VERSION` de `lib/serverWeb/deviceInfo.h`, alignée sur la version de l'application dans `package.json`) et la date de compilation (`fwBuild`), affichées dans les Réglages.
+`/getStatus` donne aussi la force du WiFi (`rssi`, en dBm), l'adresse IP (`ip`), la version du firmware (`fw`, constante `FIRMWARE_VERSION` de `lib/serverWeb/deviceInfo.h`, alignée sur la version de l'application dans `package.json` et montée par release-please, voir [Livraison](#livraison)) et la date de compilation (`fwBuild`), affichées dans les Réglages.
 
 L'état contient aussi `paused`, l'avancement dans l'animation en cours (`progress`, 0-100) et, en mode programme, le passage en cours sur le nombre demandé par la ligne du programme (`pass` / `passes`, « 2e passage sur 3 » sur la télécommande).
 
@@ -160,3 +160,14 @@ Par exemple :
 ```bash
 curl -X POST 'http://xmas-leds.local/effect?name=twinkle&color=FFD080&color2=000020&speed=40'
 ```
+
+## Livraison
+
+Les versions sont gérées par [release-please](https://github.com/googleapis/release-please), à partir des messages de commit au format [Conventional Commits](https://www.conventionalcommits.org/fr/) (`feat: …` → version mineure, `fix: …` → correctif, `feat!: …` ou `BREAKING CHANGE:` → version majeure ; `chore:`, `docs:`, `ci:`… ne déclenchent pas de version).
+
+1. Une PR (en brouillon) vers `main` : la CI lance le lint et les tests, et construit l'image Docker sans la publier.
+2. Après le merge sur `main`, release-please ouvre ou met à jour la **Release PR** : version de `package.json` / `package-lock.json`, `FIRMWARE_VERSION` du firmware, version du simulateur et `CHANGELOG.md`.
+3. Après test sur le sapin, on merge la Release PR : la CI crée la release `vX.Y.Z`, publie l'image `bibulle/xmasleds:VX.Y.Z` (et `latest`) sur Docker Hub, puis met à jour `xmas-leds/templates/30-deployment-local.yaml` dans myKubernetesConfig ; ArgoCD déploie.
+4. Le firmware n'est pas déployé automatiquement : il se flashe à la main (USB ou OTA, voir [Firmware ESP32](#firmware-esp32)).
+
+Secrets GitHub nécessaires : `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `ACTIONS_TOKEN` (écriture sur myKubernetesConfig). Dans les réglages du dépôt, *Actions → General → Workflow permissions*, il faut cocher « Allow GitHub Actions to create and approve pull requests » pour que release-please puisse ouvrir la Release PR.

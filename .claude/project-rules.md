@@ -25,6 +25,16 @@ The user tests locally by checking out the PR branch, so a **draft PR** is the w
 ### 2. User Has Already Reminded Me 5+ Times
 If I commit without testing again, the user will lose trust in my ability to follow instructions.
 
+## Commit messages: Conventional Commits
+
+release-please reads the commit messages on `main` to compute the next version and the CHANGELOG
+(see README, "Livraison"). Every commit (and every PR title) must use a Conventional Commits prefix:
+`feat: …` (new feature, minor bump), `fix: …` (bug fix, patch bump), `feat!: …` (breaking, major),
+`chore:`, `docs:`, `ci:`, `refactor:`, `test:` (no release). The description can stay in French.
+
+Never merge the Release PR opened by release-please without the user's explicit approval:
+merging it publishes the Docker image and deploys it.
+
 ## Workflow for Changes
 
 1. **Implement** the requested changes (build/lint/test OK)
