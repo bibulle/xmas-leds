@@ -139,22 +139,29 @@ export class LedsService {
     );
   }
 
+  // leds set one by one (calibration: hundreds of requests in a row, #101):
+  // a lost request is sent again, and the status check waits meanwhile
+  private lastDirectControl = 0;
+
+  get directControl(): boolean {
+    return Date.now() - this.lastDirectControl < LedsService.DIRECT_CONTROL_MS;
+  }
+  static readonly DIRECT_CONTROL_MS = 5000;
+
   async clearStrip(): Promise<string> {
     const url = `http://${this._configService.get('LEDS_IP')}/strip/clear`;
-    return await lastValueFrom(
-      this.httpService.get<LedsStatus>(url, { timeout: 4000 }).pipe(
-        map(() => {
-          return 'Led off';
-        })
-      )
-    );
+    this.lastDirectControl = Date.now();
+    try {
+      return await this.withRetry('clear', () => lastValueFrom(this.httpService.get<LedsStatus>(url, { timeout: 4000 }).pipe(map(() => 'Led off'))));
+    } finally {
+      this.lastDirectControl = Date.now();
+    }
   }
 
   async changeStrip(leds: Led[]): Promise<string> {
     const url = `http://${this._configService.get('LEDS_IP')}/strip/change`;
 
     let body = `leds=`;
-    this.logger.log(leds);
     if (typeof leds === 'string') {
       body += leds;
     } else {
@@ -162,15 +169,12 @@ export class LedsService {
         body += `${index == 0 ? '' : ', '}${l.index} ${l.r} ${l.g} ${l.b}`;
       });
     }
-    console.log(body);
-
-    return await lastValueFrom(
-      this.httpService.post<string>(url, body, { timeout: 4000 }).pipe(
-        map(() => {
-          return 'Led changed';
-        })
-      )
-    );
+    this.lastDirectControl = Date.now();
+    try {
+      return await this.withRetry('change', () => lastValueFrom(this.httpService.post<string>(url, body, { timeout: 4000 }).pipe(map(() => 'Led changed'))));
+    } finally {
+      this.lastDirectControl = Date.now();
+    }
   }
 
   async renameAnim(path1: string, path2: string): Promise<string> {

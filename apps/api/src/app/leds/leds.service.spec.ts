@@ -47,3 +47,28 @@ describe('LedsService robustness', () => {
     expect(LedsService.treeErrorMessage(new Error('ECONNREFUSED'))).toBe('ECONNREFUSED');
   });
 });
+
+// calibration (#101): hundreds of clear / change in a row, one lost request must not stop it
+describe('LedsService leds one by one', () => {
+  const timeout = () => Object.assign(new Error('timeout of 4000ms exceeded'), { code: 'ECONNABORTED' });
+
+  it('sends a lost clear again, and pauses the status check meanwhile', async () => {
+    const { of, throwError } = jest.requireActual('rxjs');
+    const get = jest.fn().mockReturnValueOnce(throwError(timeout)).mockReturnValueOnce(of({ data: 'Ok' }));
+    const service = new LedsService({ get } as never, { get: () => '192.168.1.37' } as never);
+    service.logger.warn = jest.fn();
+    expect(service.directControl).toBe(false);
+    await expect(service.clearStrip()).resolves.toBe('Led off');
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(service.directControl).toBe(true);
+  });
+
+  it('sends a lost change again', async () => {
+    const { of, throwError } = jest.requireActual('rxjs');
+    const post = jest.fn().mockReturnValueOnce(throwError(timeout)).mockReturnValueOnce(of({ data: 'Ok' }));
+    const service = new LedsService({ post } as never, { get: () => '192.168.1.37' } as never);
+    service.logger.warn = jest.fn();
+    await expect(service.changeStrip('12 255 255 255' as never)).resolves.toBe('Led changed');
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+});
