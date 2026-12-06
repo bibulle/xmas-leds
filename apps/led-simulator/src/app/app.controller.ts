@@ -40,7 +40,7 @@ export class LedsController {
     // about the board (#97)
     rssi: -61,
     ip: '127.0.0.1',
-    fw: '1.5',
+    fw: '1.0.0',
     fwBuild: 'Dec  5 2026 18:30:00',
   };
   // the simulated board was switched on 13 minutes ago (restarted by POST /restart)
