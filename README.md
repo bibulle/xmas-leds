@@ -145,7 +145,7 @@ Le firmware sait jouer, en plus du programme, une animation en boucle ou un effe
 | `POST /anim/next`, `POST /anim/prev` | animation suivante / précédente du programme, en mode programme seulement (409 sinon) |
 | `POST /schedule?on=1&slots=1700-2330-204;0700-0830-102` | planning : plages `HHMM-HHMM-luminosité 0-255`, `on=0` pour l'arrêter (gardé après un redémarrage) ; `/getStatus` renvoie `schedule`, `scheduleOn`, `timeOk` (heure réglée) et `time` |
 
-`/getStatus` donne aussi la force du WiFi (`rssi`, en dBm), l'adresse IP (`ip`), la version du firmware (`fw`, constante `FIRMWARE_VERSION` de `lib/serverWeb/deviceInfo.h`, à changer avec le firmware) et la date de compilation (`fwBuild`), affichées dans les Réglages.
+`/getStatus` donne aussi la force du WiFi (`rssi`, en dBm), l'adresse IP (`ip`), la version du firmware (`fw`, constante `FIRMWARE_VERSION` de `lib/serverWeb/deviceInfo.h`, alignée sur la version de l'application dans `package.json`) et la date de compilation (`fwBuild`), affichées dans les Réglages.
 
 L'état contient aussi `paused`, l'avancement dans l'animation en cours (`progress`, 0-100) et, en mode programme, le passage en cours sur le nombre demandé par la ligne du programme (`pass` / `passes`, « 2e passage sur 3 » sur la télécommande).
 
