@@ -21,5 +21,9 @@ void schedule_update();
 // Check and save a new planning; false if slots is not valid
 bool schedule_set(bool enabled, const String &slots);
 
+// The brightness was changed by hand (remote): saved as the brightness of the current slot,
+// so the next start of the slot (or a restart) keeps it. Nothing when outside every slot.
+void schedule_brightnessChanged(uint8_t brightness);
+
 // Status fields: ,"schedule":"0700-0900-102;...","scheduleOn":true,"timeOk":true,"time":"18:42"
 String schedule_statusFields();

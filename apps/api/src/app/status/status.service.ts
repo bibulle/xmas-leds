@@ -55,11 +55,16 @@ export class StatusService {
           .catch((e) => this.logger.warn(`Cannot give the server address to the tree: ${e?.message ?? e}`));
       }
       // the tree does not have the saved planning (#98)
+      // (unless only the brightness of a slot changed there, with its remote slider: that one is kept)
       if (this.ledsService.scheduleDiffers(status)) {
-        await this.ledsService
-          .sendScheduleToTree()
-          .then(() => this.logger.log('Planning given to the tree'))
-          .catch((e) => this.logger.warn(`Cannot give the planning to the tree: ${e?.message ?? e}`));
+        if (this.ledsService.adoptTreeSchedule(status)) {
+          this.logger.log('Planning: brightness changed on the tree, saved');
+        } else {
+          await this.ledsService
+            .sendScheduleToTree()
+            .then(() => this.logger.log('Planning given to the tree'))
+            .catch((e) => this.logger.warn(`Cannot give the planning to the tree: ${e?.message ?? e}`));
+        }
       }
     } catch (error) {
       // tree off, busy or bad WiFi: not an application error, the pages show "Led not connected"

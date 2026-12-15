@@ -130,6 +130,49 @@ bool schedule_set(bool on, const String &text)
   return true;
 }
 
+// brightness of a slot as the web interface shows it (a %, at least 5 %), so a slot
+// changed here comes back the same from the interface (255 -> 100 % -> 255)
+static uint8_t slotBrightness(uint8_t value)
+{
+  long percent = (value * 100L + 127) / 255;
+  if (percent < 5)
+    percent = 5;
+  return (uint8_t)((percent * 255 + 50) / 100);
+}
+
+static String slotsToText()
+{
+  String text = "";
+  char buf[16];
+  for (uint8_t i = 0; i < slotCount; i++)
+  {
+    snprintf(buf, sizeof(buf), "%s%02u%02u-%02u%02u-%u", i ? ";" : "", (unsigned)(slots[i].start / 60),
+             (unsigned)(slots[i].start % 60), (unsigned)(slots[i].end / 60), (unsigned)(slots[i].end % 60),
+             (unsigned)slots[i].brightness);
+    text += buf;
+  }
+  return text;
+}
+
+void schedule_brightnessChanged(uint8_t value)
+{
+  if (!enabled || lastPlanned < 0 || lastPlanned >= slotCount)
+    return; // not in a slot: nothing to keep
+  uint8_t b = slotBrightness(value);
+  if (slots[lastPlanned].brightness == b)
+    return;
+  slots[lastPlanned].brightness = b;
+  slotsText = slotsToText();
+  Serial.printf("schedule: slot %d brightness %u\n", lastPlanned, b);
+
+  Preferences prefs;
+  if (prefs.begin("schedule", false))
+  {
+    prefs.putString("slots", slotsText);
+    prefs.end();
+  }
+}
+
 void schedule_update()
 {
   if (!enabled || millis() - lastCheck < CHECK_MS)
