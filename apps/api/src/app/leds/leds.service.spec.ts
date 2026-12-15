@@ -72,3 +72,34 @@ describe('LedsService leds one by one', () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
 });
+
+// brightness of a slot changed with the remote slider of the tree (#98)
+describe('LedsService planning', () => {
+  const status = (schedule: string, scheduleOn = true) => ({ schedule, scheduleOn }) as never;
+  let service: LedsService;
+  beforeEach(() => {
+    service = new LedsService(undefined as never, undefined as never);
+    service.saveSchedule = jest.fn((s) => (service.schedule = s));
+    service.schedule = { enabled: true, slots: [{ start: '17:00', end: '22:00', brightness: 80 }] };
+  });
+
+  it('takes the brightness changed on the tree', () => {
+    expect(service.adoptTreeSchedule(status('1700-2200-128'))).toBe(true);
+    expect(service.schedule?.slots).toEqual([{ start: '17:00', end: '22:00', brightness: 50 }]);
+    expect(service.scheduleDiffers(status('1700-2200-128'))).toBe(false);
+  });
+
+  it('gives its planning back when the slots or the state differ', () => {
+    expect(service.adoptTreeSchedule(status('1700-2300-128'))).toBe(false);
+    expect(service.adoptTreeSchedule(status('1700-2200-128;2300-2330-50'))).toBe(false);
+    expect(service.adoptTreeSchedule(status('1700-2200-128', false))).toBe(false);
+    expect(service.adoptTreeSchedule(status('1700-2200-3'))).toBe(false);
+    expect(service.saveSchedule).not.toHaveBeenCalled();
+  });
+
+  it('gives its planning back while it has not reached the tree', async () => {
+    jest.spyOn(service as never, 'liveCall' as never).mockRejectedValue(new Error('timeout') as never);
+    await expect(service.sendScheduleToTree()).rejects.toThrow('timeout');
+    expect(service.adoptTreeSchedule(status('1700-2200-128'))).toBe(false);
+  });
+});

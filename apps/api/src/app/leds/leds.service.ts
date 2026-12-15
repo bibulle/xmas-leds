@@ -1,6 +1,6 @@
 import { HttpService } from '@nestjs/axios';
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { Led, LedSchedule, LedsEffectParams, LedsMode, LedsStatus, SERVER_URL_PATTERN, scheduleError, scheduleToTree } from '@xmas-leds/api-interfaces';
+import { Led, LedSchedule, LedsEffectParams, LedsMode, LedsStatus, SERVER_URL_PATTERN, scheduleError, scheduleFromTree, scheduleToTree } from '@xmas-leds/api-interfaces';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { ConfigService } from '@nestjs/config';
 import { lastValueFrom, map } from 'rxjs';
@@ -48,9 +48,26 @@ export class LedsService {
     return status.schedule !== scheduleToTree(this.schedule) || status.scheduleOn !== this.schedule.enabled;
   }
 
+  // the brightness of a slot was changed by hand on the tree (remote slider): the tree keeps it
+  // in its planning, the saved planning takes it (instead of giving the old one back to the tree).
+  // Not while a planning saved here has not reached the tree yet: that one wins.
+  private schedulePending = false;
+
+  adoptTreeSchedule(status: LedsStatus): boolean {
+    if (!this.schedule || this.schedulePending || status.schedule === undefined || status.scheduleOn !== this.schedule.enabled) return false;
+    const fromTree = scheduleFromTree(status.schedule);
+    const same = fromTree.length === this.schedule.slots.length && fromTree.every((s, i) => s.start === this.schedule.slots[i].start && s.end === this.schedule.slots[i].end);
+    const schedule = { enabled: this.schedule.enabled, slots: fromTree };
+    if (!same || scheduleError(schedule)) return false;
+    this.saveSchedule(schedule);
+    return true;
+  }
+
   async sendScheduleToTree(): Promise<void> {
     if (!this.schedule) return;
+    this.schedulePending = true;
     await this.liveCall('/schedule', { on: this.schedule.enabled ? 1 : 0, slots: scheduleToTree(this.schedule) }, 'Le firmware du sapin est trop ancien pour le planning');
+    this.schedulePending = false;
   }
 
   // ====================================

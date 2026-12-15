@@ -110,6 +110,7 @@ void handleSetBrightness()
     return;
   }
   live_setBrightness((uint8_t)value);
+  schedule_brightnessChanged((uint8_t)value);
   sendState();
 }
 
