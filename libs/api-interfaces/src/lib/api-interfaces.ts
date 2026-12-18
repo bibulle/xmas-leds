@@ -217,7 +217,7 @@ export class savedAnimation {}
 // Animation names
 // The generators of the editor: their name is the default name of a new animation
 // (saved as <Type>_0001, <Type>_0002...), a saved animation can not take one of these names
-export const ANIM_TYPES = ['Vertical', 'Sparkle', 'Image'];
+export const ANIM_TYPES = ['Vertical', 'Sparkle', 'Image', 'Snow', 'Fire'];
 export const ANIM_NAME_MAX = 40;
 
 // A name usable everywhere: in a file name, in program.csv ("<name> <count>", so no space)
