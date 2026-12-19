@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.2.0](https://github.com/bibulle/xmas-leds/compare/v1.1.0...v1.2.0) (2026-12-19)
+
+
+### Nouveautés
+
+* animations Neige et Feu de cheminée dans le Studio ([6d55bba](https://github.com/bibulle/xmas-leds/commit/6d55bba468c7bafee434bdfcaff85c9baade92f7))
+* animations Neige et Feu de cheminée dans le Studio ([1c3349e](https://github.com/bibulle/xmas-leds/commit/1c3349e0d9767048938fb73239b08289b71cbd30))
+
 ## [1.1.0](https://github.com/bibulle/xmas-leds/compare/v1.0.0...v1.1.0) (2026-12-15)
 
 
