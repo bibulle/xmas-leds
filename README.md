@@ -55,6 +55,18 @@ id,x,y,z
 La premier ligne se lit :
 Pendant 200 milisecondes, mettre la led 0 plein vert, la led 1 pareil, ...
 
+## Générateurs d'animations (Studio)
+
+Le Studio calcule les animations à partir des positions 3D des LEDs :
+
+- **Vertical** : des traînées qui montent en tournant autour du sapin.
+- **Étincelles** : des étincelles sur un fond de couleurs.
+- **Image** : une image animée projetée sur le sapin.
+- **Neige** : des flocons qui tombent à travers le sapin (taille, nombre, vent, neige au sol, couleurs de la neige et du ciel).
+- **Feu de cheminée** : des flammes qui montent du pied du sapin, avec des escarbilles (hauteur des flammes, turbulence, vitesse, couleurs des braises, des flammes et du cœur).
+
+Neige et Feu de cheminée bouclent sans saut (on peut les jouer en boucle depuis la télécommande) et chaque « Calculer » tire une nouvelle variante. Les lignes du fichier ne contiennent que les LEDs qui changent.
+
 ## Télécommande
 
 La page d'accueil de l'interface (`/remote`) est une télécommande pensée pour un téléphone : allumer / éteindre, « Surprise ! » (une animation au hasard), retour au programme automatique, luminosité, couleurs, effets et animations en gros boutons. Les réglages du créateur restent dans le menu (et le lien « Réglages » en bas de page).

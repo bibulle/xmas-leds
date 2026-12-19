@@ -8,6 +8,8 @@ import { NotificationService } from '../notification/notification.service';
 import { LedAnimationVertical } from './led-animation-vertical';
 import { LedAnimationSparkle } from './led-animation-sparkle';
 import { LedAnimationImage } from './led-animation-image';
+import { LedAnimationSnow } from './led-animation-snow';
+import { LedAnimationFire } from './led-animation-fire';
 
 // playback of an animation on the 3D tree (Studio player)
 export interface VisuProgress {
@@ -340,6 +342,10 @@ export class AnimationService {
               newAnim = new LedAnimationSparkle(data.anim.titre, this);
             } else if (data.anim.type === 'Image') {
               newAnim = new LedAnimationImage(data.anim.titre, this);
+            } else if (data.anim.type === 'Snow') {
+              newAnim = new LedAnimationSnow(data.anim.titre, this);
+            } else if (data.anim.type === 'Fire') {
+              newAnim = new LedAnimationFire(data.anim.titre, this);
             }
             newAnim.lines = data.anim.lines;
             newAnim.options.forEach((o) => {

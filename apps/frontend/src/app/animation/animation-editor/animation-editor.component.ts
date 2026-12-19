@@ -8,6 +8,8 @@ import { AnimationService } from '../animation.service';
 import { LedAnimationVertical } from '../led-animation-vertical';
 import { LedAnimationSparkle } from '../led-animation-sparkle';
 import { LedAnimationImage } from '../led-animation-image';
+import { LedAnimationSnow } from '../led-animation-snow';
+import { LedAnimationFire } from '../led-animation-fire';
 import { PixelCanvasComponent } from '../pixel-canvas/pixel-canvas.component';
 import { TreeComponent, TreeView } from '../../tree/tree.component';
 
@@ -17,11 +19,13 @@ interface LibraryGroup {
 }
 
 // readable names of the generators and of their options (the option names are stored in the files: not renamed)
-export const GENERATOR_LABELS: Record<string, string> = { Vertical: 'Vertical', Sparkle: 'Étincelles', Image: 'Image' };
+export const GENERATOR_LABELS: Record<string, string> = { Vertical: 'Vertical', Sparkle: 'Étincelles', Image: 'Image', Snow: 'Neige', Fire: 'Feu de cheminée' };
 const GENERATOR_HINTS: Record<string, string> = {
   Vertical: 'Des traînées qui montent en tournant autour du sapin',
   Sparkle: 'Des étincelles sur un fond de couleurs',
   Image: 'Une image animée projetée sur le sapin',
+  Snow: 'Des flocons qui tombent à travers le sapin, en 3D',
+  Fire: 'Un feu de cheminée qui monte du pied du sapin',
 };
 const OPTION_LABELS: Record<string, string> = {
   Duration: 'Durée',
@@ -44,6 +48,19 @@ const OPTION_LABELS: Record<string, string> = {
   'Color 2 bas': 'Bas 2',
   'Color 1 haut': 'Haut 1',
   'Color 2 haut': 'Haut 2',
+  'Nb flakes': 'Nombre de flocons',
+  'Flake size': 'Taille des flocons',
+  Wind: 'Vent',
+  'Snow ground': 'Neige au sol',
+  'Color Snow': 'Neige',
+  'Color Sky': 'Ciel',
+  'Flame height': 'Hauteur des flammes',
+  Turbulence: 'Turbulence',
+  Speed: 'Vitesse',
+  'Nb sparks': "Nombre d'escarbilles",
+  'Color Ember': 'Braises',
+  'Color Flame': 'Flammes',
+  'Color Core': 'Cœur du feu',
 };
 
 /**
@@ -83,6 +100,8 @@ export class AnimationEditorComponent implements OnInit, OnDestroy {
     new LedAnimationVertical('Vertical', this.animationService),
     new LedAnimationSparkle('Sparkle', this.animationService),
     new LedAnimationImage('Image', this.animationService),
+    new LedAnimationSnow('Snow', this.animationService),
+    new LedAnimationFire('Fire', this.animationService),
   ];
   selectedAnim: LedAnimation | undefined;
 
